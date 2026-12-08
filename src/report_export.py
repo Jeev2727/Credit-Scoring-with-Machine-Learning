@@ -111,13 +111,15 @@ def export_data():
     put("miss_dep", pct(a["missing_frac"].get("dependents", 0)))
     put("miss_dep_n", n_(a["missing"].get("dependents", 0)))
     put("dep_and_inc", n_(a["dependents_missing_and_income_missing"]))
-    put("dr_inc_miss", pct(a["default_rate_income_missing"], 2))
-    put("dr_inc_pres", pct(a["default_rate_income_present"], 2))
+    # label-dependent rates quoted in Section II-C: training split only (whole-file fallback for old caches)
+    tr = a.get("train", a)
+    put("dr_inc_miss", pct(tr["default_rate_income_missing"], 2))
+    put("dr_inc_pres", pct(tr["default_rate_income_present"], 2))
+    put("sent_dr", pct(tr["sentinel_default_rate"]))
     put("sent_rows", n_(a["sentinel_rows"]))
     put("sent_all3", n_(a["sentinel_all_three"]))
     put("sent_all3_txt", "in every one of them" if a["sentinel_all_three"] == a["sentinel_rows"]
         else f"in {n_(a['sentinel_all_three'])} of them")
-    put("sent_dr", pct(a["sentinel_default_rate"]))
     sc = a["sentinel_counts"]["late_90"]
     put("sent_96", n_(sc.get("96", 0)))
     put("sent_98", n_(sc.get("98", 0)))
@@ -155,6 +157,81 @@ def export_data():
     for key, ix in zip(["train", "v1", "v2", "test"], range(4)):
         put(f"n_{key}", n_(sp.n[ix]))
         put(f"pos_{key}", n_(sp.positives[ix]))
+
+    # software versions and seed (Appendix: reproducibility)
+    v = m.get("versions", {})
+    for key, name in (("python", "python"), ("sklearn", "scikit-learn"), ("numpy", "numpy"),
+                      ("pandas", "pandas"), ("scipy", "scipy"), ("mpl", "matplotlib")):
+        put(f"v_{key}", v.get(name, "--"))
+    put("seed", str(m.get("seed", C.SEED)))
+
+
+def export_profiles():
+    """Training-split check of the monotone-binning exemptions (Section II-B, Appendix table)."""
+    f = C.TABLES_DIR / "risk_profile_check.csv"
+    if not f.exists():
+        put("sent:eda_rule", "")
+        return
+    t = pd.read_csv(f)
+    body = [row("Feature", "Groups", r"Trend $\rho$", r"$\rho(x,y)$", "Default-rate range", "Monotone (rule)",
+                "Monotone (model)"), r"\midrule"]
+    for _, r in t.iterrows():
+        body.append(row(tt(r.feature), int(r.n_groups), f"{r.profile_trend:+.2f}", f"{r.spearman_xy:+.3f}",
+                        f"{100 * r.rate_min:.1f}--{100 * r.rate_max:.1f}\\%",
+                        "no" if r.exempt_by_rule else "yes", "no" if r.exempt_in_model else "yes"))
+    write_table("tab_profiles", body, "lrrrrcc",
+                "Monotone-binning check on the training partition only. Trend $\\rho$: Spearman correlation between "
+                "the group index and the default rate of the risk profile in Figure~\\ref{fig:eda-profiles}; "
+                "$\\rho(x,y)$: Spearman correlation between the feature and the label, whose sign sets the direction "
+                "of monotone binning. Rule: bin monotonically unless $|$trend $\\rho|<0.5$ (no consistent trend) or "
+                "the two correlations have opposite signs (a U-shaped profile).", "tab:profiles", size=r"\footnotesize")
+    rule = t[t.exempt_by_rule].feature.tolist()
+    model = t[t.exempt_in_model].feature.tolist()
+    lead = "A simple rule applied to the training partition alone (Appendix, Table~\\ref{tab:profiles}) "
+    if set(rule) == set(model):
+        put("sent:eda_rule", lead + f"exempts exactly {_join([tt(x) for x in model])} from monotone binning, as our "
+            "scorecard does; our first exploratory pass used the whole file and led to the same choices.")
+    else:
+        put("sent:eda_rule", lead + f"selects {_join([tt(x) for x in rule]) or 'no feature'}, whereas our "
+            f"scorecard exempts {_join([tt(x) for x in model]) or 'no feature'}, a choice first made from a "
+            "whole-file exploratory pass.")
+
+
+def export_duplicates():
+    """Exact duplicates across the splits: limitation sentence (Section II-C) and Appendix table."""
+    a = json.loads((C.RESULTS_DIR / "audit.json").read_text())
+    f = C.TABLES_DIR / "duplicate_sensitivity.csv"
+    d = a.get("duplicates_split")
+    if d is None or not f.exists():
+        put("dup_test_fit", "some")
+        put("sent:dup", "We did not measure how much this affects the test results.")
+        return
+    t = pd.read_csv(f).set_index("model").reindex(ORDER).dropna(how="all")
+    put("dup_test_fit", n_(d["test_with_copy_in_fit"]))
+    d_auc = float((t.auc_dedup - t.auc_full).abs().max())
+    d_refit = float((t.auc_refit - t.auc_dedup).abs().max())
+    d_cost = float((t.cost10_dedup - t.cost10_full).abs().max())
+    small = max(d_auc, d_refit) < 0.002
+    put("sent:dup",
+        f"Dropping those test rows changes no model's test ROC-AUC by more than {d_auc:.4f}, and refitting every "
+        f"model without duplicates changes it by at most {d_refit:.4f} (Appendix, Table~\\ref{{tab:dups}}), "
+        + ("so the duplicates do not measurably inflate our results." if small else
+           "so the duplicates inflate our test results slightly and the figures should be read with this in mind."))
+    body = [row("Model", "ROC-AUC", "dedup.", "refit", "PR-AUC", "dedup.", "refit", "Cost $k$=10", "dedup."),
+            r"\midrule"]
+    for m, r in t.iterrows():
+        body.append(row(LAB[m], f4(r.auc_full), f4(r.auc_dedup), f4(r.auc_refit), f4(r.ap_full), f4(r.ap_dedup),
+                        f4(r.ap_refit), f4(r.cost10_full), f4(r.cost10_dedup)))
+    r0 = t.iloc[0]
+    write_table("tab_duplicates", body, "lrrrrrrrr",
+                f"Sensitivity to exact duplicates. The file has {n_(d['duplicate_rows'])} duplicate rows in "
+                f"{n_(d['groups'])} groups, {n_(d['groups_across_splits'])} of which span more than one partition; "
+                f"they are mostly sparse records ({pct(d['income_missing_in_groups'], 0)} lack income; default rate "
+                f"{pct(d['default_rate_in_groups'])}). ``dedup.'': the fitted models on the {n_(r0.n_test_dedup)} test "
+                f"rows without an exact copy in the training, V1 or V2 partitions (calibrators and V2 thresholds "
+                f"unchanged). ``refit'': each tuned pipeline refit on the {n_(r0.n_train_dedup)} training rows left "
+                "after removing duplicates and rows copied in the test split, scored on the same test rows "
+                "(uncalibrated, so ranking metrics only).", "tab:dups", size=r"\footnotesize", sep="4pt")
 
 
 def export_cleaning():
@@ -306,10 +383,19 @@ def export_scorecard():
                         pct(r.event_rate), f"{r.woe:+.3f}", f"{r.points:.0f}"))
         prev = r.feature
     F = C.SCORE_PDO / np.log(2)
+    rf = C.TABLES_DIR / "score_rounding.csv"
+    if rf.exists():
+        sr = pd.read_csv(rf).iloc[0]
+        rnd = (" Points are rounded to whole numbers for display, so a sum of table entries can differ slightly from "
+               f"the exact score: on the test split by at most {sr.max_abs_diff:.1f} points (mean "
+               f"{sr.mean_abs_diff:.2f}).")
+    else:
+        rnd = (" Points are rounded to whole numbers for display, so a sum of table entries can differ slightly from "
+               "the exact score.")
     write_table("tab_points", body, "llrrrr",
                 f"The final scorecard. Score $=\\sum$ points; {C.SCORE_BASE} points correspond to good:bad odds of "
                 f"{C.SCORE_BASE_ODDS}:1 and every {C.SCORE_PDO} points double the odds (factor {F:.2f}). "
-                "Missing bins of the late-payment counts contain the 96/98 codes.", "tab:points",
+                "Missing bins of the late-payment counts contain the 96/98 codes." + rnd, "tab:points",
                 size=r"\scriptsize", long=True)
     rc = T("reason_codes")
     body = [row("Applicant", "Score", "Reason 1", "Reason 2", "Reason 3"), r"\midrule"]
@@ -374,7 +460,7 @@ def export_test():
                 f"Test-set performance ({RES['n_test']} applicants, {RES['pos_test']} defaults) with 95\\% "
                 f"percentile bootstrap intervals ({C.BUDGETS[nb]['n_boot']} replicates). Ranking metrics use the "
                 "models' own scores; Brier, log-loss and ECE use the calibrated probabilities.",
-                "tab:test", size=r"\scriptsize")
+                "tab:test", size=r"\footnotesize", sep="4pt")
     auc = {m: float(g(m, "roc_auc").estimate) for m in ORDER}
     ap = {m: float(g(m, "pr_auc").estimate) for m in ORDER}
     br = {m: float(g(m, "brier").estimate) for m in ORDER}
@@ -399,7 +485,7 @@ def export_test():
 
     # significance table
     bd = T("bootstrap_diffs")
-    body = [row("Comparison", "$\\Delta$ROC-AUC", "DeLong $z$", "DeLong $p$", "$\\Delta$PR-AUC [95\\% CI]",
+    body = [row("Comparison", "$\\Delta$ROC-AUC", "$z$", "$p$", "$\\Delta$PR-AUC [95\\% CI]",
                 "$\\Delta$cost, $k=10$ [95\\% CI]"), r"\midrule"]
     sig_sent = []
     for _, r in dl[dl.reference != "(CI)"].iterrows():
@@ -422,9 +508,10 @@ def export_test():
                 put("cost_hgb_sc_excl0", "yes" if (hi < 0 or lo > 0) else "no")
                 put("cost_hgb_sc_ci", f"[{lo:+.4f}, {hi:+.4f}]")
     write_table("tab_significance", body, "lrrrll",
-                "Paired comparisons on the test split. DeLong's test for correlated ROC curves~\\cite{delong}; "
+                "Paired comparisons on the test split. $z$ and $p$: DeLong's test for correlated ROC curves~\\cite{delong}; "
                 "PR-AUC and cost differences use paired bootstrap percentile intervals. "
-                "Negative cost differences favour the first model.", "tab:significance", size=r"\scriptsize")
+                "Negative cost differences favour the first model.", "tab:significance", size=r"\footnotesize",
+                sep="3.5pt")
     put("sent:significance", "Relative to the scorecard, the ROC-AUC differences are " + "; ".join(sig_sent) + ".")
     r = dl[(dl.model == "hgb") & (dl.reference == "scorecard")].iloc[0]
     if r.p_value < 0.05 and r["diff"] > 0:
@@ -446,7 +533,7 @@ def export_costs():
     triv = T("trivial_costs").set_index("k")
     bd = T("bootstrap_diffs")
     body = [row("$k$", "$t^*_{\\rm Bayes}$", "Model", "$t$ (V2)", "Cost, V2 threshold [95\\% CI]",
-                "Cost, Bayes $t^*$", "Normalized", "Decline rate", "Defaults caught"), r"\midrule"]
+                "Cost, Bayes $t^*$", "Normalized", "Declined", "Caught"), r"\midrule"]
     best_by_k = {}
     e10 = c[(c.k == 10) & (c.rule == "empirical")].set_index("model")
     put("_best10", e10.cost.idxmin())
@@ -467,14 +554,15 @@ def export_costs():
                             f3(e.loc[m, "normalized_cost"]), pct(e.loc[m, "decline_rate"]),
                             pct(e.loc[m, "tpr"])))
             first = False
-        body.append(row("", "", r"\textit{Approve all / decline all}", "", f"{f4(tb.approve_all)} / {f4(tb.decline_all)}",
+        body.append(row("", "", r"\textit{Approve / decline all}", "", f"{f4(tb.approve_all)} / {f4(tb.decline_all)}",
                         "", "1.000", "", ""))
         if k != C.COST_RATIOS[-1]:
             body.append(r"\midrule")
     write_table("tab_costs", body, "rrllllrrr",
                 "Expected cost per applicant on the test split (declined good = 1, approved default = $k$). "
-                "``Normalized'' divides by the cheaper trivial policy. Bold: lowest cost for each $k$.",
-                "tab:costs", size=r"\scriptsize", sep="3pt")
+                "``Normalized'' divides by the cheaper trivial policy. Declined: share of applicants declined; "
+                "Caught: share of defaulters declined (both at the V2 threshold). Bold: lowest cost for each $k$.",
+                "tab:costs", size=r"\footnotesize", sep="3pt")
     e = c[c.rule == "empirical"]
     for k in C.COST_RATIOS:
         bm = best_by_k[k]
@@ -503,6 +591,23 @@ def export_costs():
     put("bayes_emp_max", pct(rel.abs().max(), 1))
     nb = int((piv.bayes <= piv.empirical + 1e-12).sum())
     put("bayes_wins", f"{nb} of {len(piv)}")
+    # Table 11 shows 4 decimals, so near-ties can look like ties there: say so explicitly.
+    diff = piv.bayes - piv.empirical
+    ties = int((diff.abs() <= 1e-12).sum())
+    near = diff[(diff > 1e-12) & (piv.bayes.round(4) <= piv.empirical.round(4))]
+    n_test = int(T("split_summary").n.iloc[3])
+    txt = (f"On unrounded costs, the data-free Bayes threshold is at least as good as the V2-optimised one in "
+           f"{nb} of {len(piv)} model--$k$ combinations"
+           + ("" if ties == 0 else " (one of them an exact tie)" if ties == 1 else f" ({ties} of them exact ties)")
+           + ".")
+    if len(near):
+        who = _join([f"{LOW[m].replace('the raw-feature logistic regression', 'the raw-feature baseline')} at $k={k}$"
+                     for m, k in near.index])
+        units = _join([f"{v * n_test:.0f}" for v in near.values])
+        txt += (f" In {'one more' if len(near) == 1 else f'{len(near)} more'} ({who}) the Bayes threshold is worse by "
+                f"only {units} cost unit{'s' if near.values.max() * n_test > 1.5 else ''} over all {n_test:,} test "
+                "applicants, which rounds to a tie in Table~\\ref{tab:costs}.")
+    put("sent:bayes_wins", txt)
     th = T("thresholds")
     put("thr_absdiff", f3((th.empirical - th.bayes).abs().mean()))
     # are the tree-model gains over the scorecard distinguishable?
@@ -523,7 +628,7 @@ def export_classweight():
     t = T("ablation_class_weight")
     body = [row("Model", "Class weight", "ROC-AUC", "PR-AUC", "Brier", "Mean PD", "Cost $k$=10 at $t^*$",
                 "Brier (recal.)", "Cost (recal.)"), r"\midrule"]
-    for m in ("lr_raw", "scorecard", "hgb"):
+    for m in [x for x in ORDER if x in set(t.model)]:
         for _, r in t[t.model == m].iterrows():
             body.append(row(LAB[m] if r.class_weight == "none" else "", r.class_weight, f4(r.auc), f4(r.ap),
                             f4(r.brier), f3(r.mean_pd), f4(r.cost_k10_bayes_uncal), f4(r.brier_recal),
@@ -621,7 +726,9 @@ def export_regb():
         ((f"Every age of 62 or above receives at least as many age points as the most favoured age below 62"
           + (" (the bin that contains 62 also contains the ages just below it, so they score the same)"
              if abs(old - young) < 0.5 else f" (by {old - young:.0f} points)")
-          + ", so the fitted scorecard satisfies the Regulation~B condition.")
+          + ", so the fitted scorecard satisfies the specific age-point condition of Regulation~B that we "
+          "examine. This does not by itself establish regulatory compliance or fairness "
+          "(Section~\\ref{sec:discussion}).")
          if ok else
          f"Some ages of 62 or above receive fewer age points ({old - young:+.0f}) than the most favoured age "
          f"below 62, so as fitted the scorecard would \\emph{{not}} meet the Regulation~B condition; capping the "
@@ -650,9 +757,9 @@ def export_failure():
     put("tp_util", f"{tp.median_util:.2f}")
     put("fn_pd", pct(fn.mean_pd))
     if fn.any_late < tp.any_late and fn.median_util < tp.median_util:
-        put("sent:failure", "On the variables in the data, the missed defaulters therefore look like good "
-            "borrowers. Nothing in these ten features signals their default, so these errors come from the limits "
-            "of the data and are not specific to one model.")
+        put("sent:failure", "On the variables in the data, the missed defaulters therefore look much like good "
+            "borrowers: the ten features carry only weak signals of their default, which suggests that many of "
+            "these errors reflect the limits of the available data rather than of this particular model.")
     else:
         put("sent:failure", "The missed defaulters do not differ much from the caught ones, which suggests that "
             "better features would help more than a different learner.")
@@ -707,24 +814,33 @@ def export_extra():
     gap_sc = float(np.max(np.abs(b.pd_scorecard - b.default_rate)))
     put("sent:age_cal",
         (f"The calibrated PDs track these rates closely (largest band-level gap {100 * max(gap, gap_sc):.1f} "
-         "percentage points), so neither model is systematically miscalibrated for any age group, and the "
-         "differences in decline rates across ages reflect differences in observed repayment."
+         "percentage points), so neither model systematically over- or under-predicts risk for any age group, and "
+         "the differences in decline rates across ages are consistent with the differences in observed default "
+         "rates. Calibration alone, however, cannot show that repayment risk is the only reason for these "
+         "differences, or that they are fair."
          if max(gap, gap_sc) < 0.015 else
          f"The calibrated PDs deviate from these rates by up to {100 * max(gap, gap_sc):.1f} percentage points "
          "in some band, so part of the difference in decline rates across ages is a calibration error rather than a "
          "difference in observed repayment."))
     cw = T("ablation_class_weight")
     dd = (cw[cw.class_weight == "balanced"].set_index("model").auc - cw[cw.class_weight == "none"].set_index("model").auc)
-    good = [m for m in ("scorecard", "hgb") if m in dd.index]
+    good = [m for m in ("scorecard", "rf", "hgb") if m in dd.index]
     dgood = float(dd[good].abs().max())
     raw = cw[cw.model == "lr_raw"].set_index("class_weight")
     draw = float(dd.get("lr_raw", 0.0))
     sc_cost = float(cw[(cw.model == "scorecard") & (cw.class_weight == "none")].cost_k10_bayes_recal.iloc[0])
-    txt = (f"For the scorecard and gradient boosting, reweighting changes ROC-AUC by at most {dgood:.4f}, so it "
-           "achieves nothing that moving the threshold cannot, and it makes the probabilities worse calibrated. "
-           "We therefore leave the training data unweighted." if dgood < 0.005 else
-           f"For the scorecard and gradient boosting, reweighting changes ROC-AUC by up to {dgood:.4f}, but it "
-           "hurts calibration, so any gain has to be weighed against the recalibration it then needs.")
+    names = _join([LOW[m].replace("the WoE scorecard", "the scorecard") for m in good])
+    txt = (f"For {names}, reweighting changes ROC-AUC by at most {dgood:.4f}, so it achieves nothing that moving "
+           "the threshold cannot, and it makes the probabilities worse calibrated. We therefore leave the "
+           "training data unweighted." if dgood < 0.005 else
+           f"For {names}, reweighting changes ROC-AUC by up to {dgood:.4f}, but it hurts calibration, so any gain "
+           "has to be weighed against the recalibration it then needs.")
+    # models for which weighting is worse even after recalibration
+    rc = cw.pivot(index="model", columns="class_weight", values="cost_k10_bayes_recal")
+    worse = [m for m in good if rc.loc[m, "balanced"] > rc.loc[m, "none"] + 0.003]
+    for m in worse:
+        txt += (f" For {LOW[m]}, weighting even raises the recalibrated cost at $k=10$ "
+                f"({rc.loc[m, 'balanced']:.4f} against {rc.loc[m, 'none']:.4f}).")
     if abs(draw) >= 0.01:
         txt += (f" The raw-feature baseline behaves differently: balanced weights raise its ROC-AUC from "
                 f"{raw.loc['none', 'auc']:.3f} to {raw.loc['balanced', 'auc']:.3f}, and after recalibration its cost "
@@ -834,12 +950,14 @@ def export_extra():
     d_sc = float(ab[(ab.model == "scorecard") & (~ab.age_used)].auc.iloc[0] - ab[(ab.model == "scorecard") & (ab.age_used)].auc.iloc[0])
     b = T("age_bands")
     put("sent:age_disc",
-        f"Removing age changes the scorecard's CV ROC-AUC by {d_sc:+.4f} (Table~\\ref{{tab:ageabl}}), so age "
+        f"Removing age changes the scorecard's CV ROC-AUC by {d_sc:+.4f} (Appendix, Table~\\ref{{tab:ageabl}}), so age "
         + ("carries information the other features do not fully replace. " if d_sc < -0.002 else
            "adds little beyond the other features. ")
         + f"Observed default rates fall from {100 * b.default_rate.iloc[0]:.1f}\\% in the youngest band to "
-        f"{100 * b.default_rate.iloc[-1]:.1f}\\% in the oldest, and the decline rates follow these rates. "
-        + RES["sent:age_cal"])
+        f"{100 * b.default_rate.iloc[-1]:.1f}\\% in the oldest, and the calibrated PDs and decline rates follow "
+        "them (Section~\\ref{sec:res-age}). Calibration within each band rules out one specific problem, "
+        "systematic over- or under-prediction of risk for an age group; it does not establish fairness under "
+        "other criteria, such as equal error rates across groups.")
     put("sent:abstract_explain",
         f"Permutation importance shows that the ensembles {'rank risk drivers much like' if tau >= 0.6 else 'only partly share the risk drivers of'} "
         f"the scorecard (Kendall $\\tau={tau:.2f}$).")
@@ -862,7 +980,8 @@ def export_abstract():
 def export_all():
     C.GEN_DIR.mkdir(parents=True, exist_ok=True)
     RES.clear()
-    for f in (export_data, export_cleaning, export_tuning, export_verification, export_scorecard,
+    for f in (export_data, export_profiles, export_duplicates, export_cleaning, export_tuning,
+              export_verification, export_scorecard,
               export_calibration, export_test, export_costs, export_classweight, export_explain,
               export_age, export_regb, export_failure, export_extra, export_abstract, export_listings):
         f()

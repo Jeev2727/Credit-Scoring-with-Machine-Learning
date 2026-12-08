@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Sensitivity to exact duplicates. The file has 609 duplicate rows in 351 groups, 245 of which span more than one partition; they are mostly sparse records (85\% lack income; default rate 3.3\%). ``dedup.'': the fitted models on the 29,813 test rows without an exact copy in the training, V1 or V2 partitions (calibrators and V2 thresholds unchanged). ``refit'': each tuned pipeline refit on the 89,603 training rows left after removing duplicates and rows copied in the test split, scored on the same test rows (uncalibrated, so ranking metrics only).}
+\label{tab:dups}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & ROC-AUC & dedup. & refit & PR-AUC & dedup. & refit & Cost $k$=10 & dedup. \\
+\midrule
+LR (raw features) & 0.7106 & 0.7102 & 0.7107 & 0.2401 & 0.2427 & 0.2430 & 0.4906 & 0.4918 \\
+WoE scorecard & 0.8620 & 0.8620 & 0.8616 & 0.3679 & 0.3717 & 0.3707 & 0.3431 & 0.3435 \\
+Random forest & 0.8668 & 0.8665 & 0.8667 & 0.3889 & 0.3882 & 0.3899 & 0.3300 & 0.3308 \\
+Gradient boosting & 0.8678 & 0.8676 & 0.8676 & 0.3913 & 0.3914 & 0.3926 & 0.3375 & 0.3387 \\
+\bottomrule
+\end{tabular}
+\end{table}

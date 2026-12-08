@@ -1,9 +1,13 @@
 def bayes_threshold(k: float) -> float:
-    """Decline iff k * p > (1 - p) * 1, i.e. p > 1 / (1 + k)."""
+    """Decline iff p >= 1 / (1 + k).
+
+    Declining is strictly cheaper when k * p > (1 - p) * 1; at p = 1 / (1 + k) both actions
+    have the same risk, and ties are declined, as in every rule below (p >= t).
+    """
     return 1.0 / (1.0 + k)
 
 def expected_cost(y, p, t, k) -> float:
-    """Average cost per applicant: declined good -> 1, approved bad -> k."""
+    """Average cost per applicant: declined good -> 1, approved bad -> k. Decline iff p >= t."""
     decline = p >= t
     fp = np.sum(decline & (y == 0))
     fn = np.sum(~decline & (y == 1))

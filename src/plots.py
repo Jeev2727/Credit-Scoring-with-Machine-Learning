@@ -104,20 +104,15 @@ def eda_distributions(df):
 
 
 def eda_risk_profiles(df):
+    from .data import risk_profile
     y = df[C.TARGET]
     fig, axes = plt.subplots(2, 5, figsize=(7.2, 3.2), sharey=False)
     base = y.mean() * 100
     for ax, f in zip(axes.ravel(), C.FEATURES):
-        x = df[f]
-        if f in C.LATE_COLS:
-            x = x.mask(x.isin(C.SENTINEL_CODES))
-        is_count = f in C.LATE_COLS or f in ("real_estate", "dependents")
-        if x.nunique() > 12 and not is_count:
-            q = pd.qcut(x, 10, duplicates="drop")
-            g = y.groupby(q, observed=True).mean() * 100
+        g = risk_profile(df, f) * 100
+        if isinstance(g.index, pd.CategoricalIndex):
             labels = [f"{iv.right:.2g}" for iv in g.index]
         else:
-            g = y.groupby(x.clip(upper=6)).mean() * 100
             labels = [("6+" if v == 6 else f"{v:.0f}") for v in g.index]
         ax.plot(range(len(g)), g.values, "o-", ms=3, color="#d62728", lw=1)
         if df[f].isna().any():

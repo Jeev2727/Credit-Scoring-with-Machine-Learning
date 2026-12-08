@@ -31,19 +31,19 @@ Set `SOURCE = "real"` (default) in the first cell.
 
 | notebook | content | report section |
 |---|---|---|
-| 01_data_exploration | audit, missing values, 96/98 codes, extreme ratios, EDA figures | II |
+| 01_data_exploration | audit, missing values, 96/98 codes, extreme ratios, duplicates, monotone-binning check, EDA figures (labels: training split only) | II |
 | 02_preprocessing_and_cleaning | transformers, splits, pipelines, cleaning ablation | II-C, II-D, IV-A |
 | 03_logistic_regression_from_scratch | gradient check, plain vs Nesterov GD, sklearn agreement, class-weight shift | III-B, IV-B |
 | 04_woe_scorecard | WoE binning, IV, points table, scoring an applicant, reason codes, Reg B | III-C, IV-C |
 | 05_tree_models_tuning | search spaces, CV results, early stopping | III-D/E/G, IV-D |
-| 06_calibration_thresholds_costs | calibration, Bayes vs empirical thresholds, bootstrap, DeLong, costs | III-A, III-H–J, IV-E–H |
+| 06_calibration_thresholds_costs | calibration, Bayes vs empirical thresholds, bootstrap, DeLong, costs, duplicate sensitivity | III-A, III-H–J, IV-E–H |
 | 07_explainability_and_fairness | permutation importance, partial dependence, age analysis, build report | III-K/L, IV-I, IV-K |
 
 ## Code (`src/`)
 | module | what it does |
 |---|---|
 | `config.py` | paths, seed, split fractions, cost ratios, compute budgets |
-| `data.py` | load, audit, clean (age < 18 only), stratified 60/10/10/20 split |
+| `data.py` | load, audit, clean (age < 18 only), stratified 60/10/10/20 split, training-split risk-profile check, duplicate overlap |
 | `preprocessing.py` | sentinel handler, median imputer (+flags), standardiser |
 | `logreg_gd.py` | L2 logistic regression with Nesterov-accelerated gradient descent (from scratch) |
 | `woe.py` | supervised monotone WoE binning and IV (from scratch) |
@@ -64,5 +64,16 @@ Set `SOURCE = "real"` (default) in the first cell.
   (patience 30, 10 % internal hold-out), refit on log-loss.
 * Explainability for the tree models: permutation importance and partial dependence, compared with the
   scorecard's points.
-* Class imbalance: Bayes threshold 1/(1+k) on calibrated PDs; class weights tested as an ablation.
-* Bootstrap confidence intervals and DeLong tests; age analysis (ablation, age bands, Regulation B check).
+* Class imbalance: Bayes threshold 1/(1+k) on calibrated PDs (decline iff PD >= t); class weights tested as an
+  ablation for all four models.
+* Bootstrap confidence intervals and DeLong tests; age analysis (ablation, age bands, Regulation B age-point check).
+
+## Changes after the final-report review
+* Every exploratory analysis that uses the labels (default rates, risk profiles, class-conditional plots) runs on
+  the training split only; whole-file counts are documentation. A training-split rule (`data.risk_profile_check`)
+  reproduces the three features exempted from monotone WoE binning.
+* Exact duplicates: overlap across splits is counted (`data.duplicate_overlap`) and its effect measured by
+  scoring the test split without copied rows and by refitting on de-duplicated training data
+  (`pipeline.duplicate_sensitivity`, Appendix table).
+* Random forest added to the class-weighting ablation; software versions and the seed are recorded in
+  `results/meta.json` and printed in the report's appendix.

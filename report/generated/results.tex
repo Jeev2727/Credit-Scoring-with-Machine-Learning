@@ -11,12 +11,12 @@
 \expandafter\def\csname res:miss_dep\endcsname{2.6\%}
 \expandafter\def\csname res:miss_dep_n\endcsname{3,924}
 \expandafter\def\csname res:dep_and_inc\endcsname{3,924}
-\expandafter\def\csname res:dr_inc_miss\endcsname{5.61\%}
+\expandafter\def\csname res:dr_inc_miss\endcsname{5.60\%}
 \expandafter\def\csname res:dr_inc_pres\endcsname{6.95\%}
+\expandafter\def\csname res:sent_dr\endcsname{54.9\%}
 \expandafter\def\csname res:sent_rows\endcsname{269}
 \expandafter\def\csname res:sent_all3\endcsname{269}
 \expandafter\def\csname res:sent_all3_txt\endcsname{in every one of them}
-\expandafter\def\csname res:sent_dr\endcsname{54.6\%}
 \expandafter\def\csname res:sent_96\endcsname{5}
 \expandafter\def\csname res:sent_98\endcsname{264}
 \expandafter\def\csname res:max_late\endcsname{17}
@@ -41,6 +41,16 @@
 \expandafter\def\csname res:pos_v2\endcsname{1,003}
 \expandafter\def\csname res:n_test\endcsname{30,000}
 \expandafter\def\csname res:pos_test\endcsname{2,005}
+\expandafter\def\csname res:v_python\endcsname{3.12.12}
+\expandafter\def\csname res:v_sklearn\endcsname{1.9.1}
+\expandafter\def\csname res:v_numpy\endcsname{2.5.5}
+\expandafter\def\csname res:v_pandas\endcsname{3.1.2}
+\expandafter\def\csname res:v_scipy\endcsname{1.18.1}
+\expandafter\def\csname res:v_mpl\endcsname{3.11.2}
+\expandafter\def\csname res:seed\endcsname{5644}
+\expandafter\def\csname res:sent:eda_rule\endcsname{A simple rule applied to the training partition alone (Appendix, Table~\ref{tab:profiles}) exempts exactly \texttt{debt\_ratio}, \texttt{open\_lines} and \texttt{real\_estate} from monotone binning, as our scorecard does; our first exploratory pass used the whole file and led to the same choices.}
+\expandafter\def\csname res:dup_test_fit\endcsname{187}
+\expandafter\def\csname res:sent:dup\endcsname{Dropping those test rows changes no model's test ROC-AUC by more than 0.0004, and refitting every model without duplicates changes it by at most 0.0005 (Appendix, Table~\ref{tab:dups}), so the duplicates do not measurably inflate our results.}
 \expandafter\def\csname res:clean_d_lr\endcsname{+0.121}
 \expandafter\def\csname res:clean_d_hgb\endcsname{-0.0001}
 \expandafter\def\csname res:flag_d_lr\endcsname{-0.0002}
@@ -132,6 +142,7 @@
 \expandafter\def\csname res:bayes_emp_meanabs\endcsname{1.0\%}
 \expandafter\def\csname res:bayes_emp_max\endcsname{2.3\%}
 \expandafter\def\csname res:bayes_wins\endcsname{8 of 12}
+\expandafter\def\csname res:sent:bayes_wins\endcsname{On unrounded costs, the data-free Bayes threshold is at least as good as the V2-optimised one in 8 of 12 model--$k$ combinations (one of them an exact tie). In one more (the raw-feature baseline at $k=5$) the Bayes threshold is worse by only 1 cost unit over all 30,000 test applicants, which rounds to a tie in Table~\ref{tab:costs}.}
 \expandafter\def\csname res:thr_absdiff\endcsname{0.014}
 \expandafter\def\csname res:sent:cost_gap\endcsname{In paired bootstrap terms, at $k=5$ gradient boosting saves 0.0074 units per applicant over the scorecard (an interval that excludes zero, [-0.0119, -0.0024]); at $k=10$ the random forest saves 0.0131 units per applicant over the scorecard (an interval that excludes zero, [-0.0225, -0.0033]); at $k=20$ gradient boosting saves 0.0186 units per applicant over the scorecard (an interval that excludes zero, [-0.0345, -0.0036]).}
 \expandafter\def\csname res:cw_meanpd\endcsname{0.307}
@@ -163,7 +174,7 @@
 \expandafter\def\csname res:age_old_band\endcsname{75+}
 \expandafter\def\csname res:age_max_calgap\endcsname{0.6\%}
 \expandafter\def\csname res:regb_gap\endcsname{+0}
-\expandafter\def\csname res:sent:regb\endcsname{Every age of 62 or above receives at least as many age points as the most favoured age below 62 (the bin that contains 62 also contains the ages just below it, so they score the same), so the fitted scorecard satisfies the Regulation~B condition.}
+\expandafter\def\csname res:sent:regb\endcsname{Every age of 62 or above receives at least as many age points as the most favoured age below 62 (the bin that contains 62 also contains the ages just below it, so they score the same), so the fitted scorecard satisfies the specific age-point condition of Regulation~B that we examine. This does not by itself establish regulatory compliance or fairness (Section~\ref{sec:discussion}).}
 \expandafter\def\csname res:fail_model\endcsname{the random forest}
 \expandafter\def\csname res:fn_n\endcsname{532}
 \expandafter\def\csname res:fn_share\endcsname{27\%}
@@ -172,15 +183,15 @@
 \expandafter\def\csname res:fn_util\endcsname{0.35}
 \expandafter\def\csname res:tp_util\endcsname{0.95}
 \expandafter\def\csname res:fn_pd\endcsname{4.3\%}
-\expandafter\def\csname res:sent:failure\endcsname{On the variables in the data, the missed defaulters therefore look like good borrowers. Nothing in these ten features signals their default, so these errors come from the limits of the data and are not specific to one model.}
+\expandafter\def\csname res:sent:failure\endcsname{On the variables in the data, the missed defaulters therefore look much like good borrowers: the ten features carry only weak signals of their default, which suggests that many of these errors reflect the limits of the available data rather than of this particular model.}
 \expandafter\def\csname res:gap_word\endcsname{a very small}
 \expandafter\def\csname res:sent:gap\endcsname{Gradient boosting and the scorecard differ by +0.0058 in test ROC-AUC, a very small difference in favour of boosting.}
 \expandafter\def\csname res:sent:cw\endcsname{With balanced weights the boosting model's mean predicted PD becomes 0.307 against a true prevalence of 0.067, and its Brier score moves from 0.0489 to 0.1355, while ROC-AUC changes by only -0.0006. Applying the Bayes threshold $t^*=1/11$ to the weighted probabilities gives a cost of 0.7307 per applicant, against 0.3334 without weights; after out-of-fold Platt recalibration the weighted model costs 0.3317.}
 \expandafter\def\csname res:sent:tuning_spread\endcsname{The CV log-loss of the five best candidates spans only 0.0006 (random forest) and 0.0002 (boosting), so the ensembles are insensitive to the exact hyper-parameters within the explored ranges.}
 \expandafter\def\csname res:sent:raw_tau\endcsname{The raw-feature baseline agrees least with the scorecard's points (Kendall $\tau=0.02$), consistent with the sentinel codes distorting its use of the late-payment counts.}
-\expandafter\def\csname res:sent:age_cal\endcsname{The calibrated PDs track these rates closely (largest band-level gap 0.6 percentage points), so neither model is systematically miscalibrated for any age group, and the differences in decline rates across ages reflect differences in observed repayment.}
+\expandafter\def\csname res:sent:age_cal\endcsname{The calibrated PDs track these rates closely (largest band-level gap 0.6 percentage points), so neither model systematically over- or under-predicts risk for any age group, and the differences in decline rates across ages are consistent with the differences in observed default rates. Calibration alone, however, cannot show that repayment risk is the only reason for these differences, or that they are fair.}
 \expandafter\def\csname res:sent:cw_exception\endcsname{The raw-feature baseline does gain from weighting, but only because it is misspecified (Section~\ref{sec:res-imb}), and fixing its feature coding helps it much more.}
-\expandafter\def\csname res:sent:cw_verdict\endcsname{For the scorecard and gradient boosting, reweighting changes ROC-AUC by at most 0.0012, so it achieves nothing that moving the threshold cannot, and it makes the probabilities worse calibrated. We therefore leave the training data unweighted. The raw-feature baseline behaves differently: balanced weights raise its ROC-AUC from 0.693 to 0.790, and after recalibration its cost falls from 0.5033 to 0.4203. We attribute this to misspecification. When a linear model cannot fit the data, changing the weights changes which errors its best linear fit makes, and here the weighted fit happens to rank better. Its cost is still much higher than that of the unweighted scorecard (0.3474).}
+\expandafter\def\csname res:sent:cw_verdict\endcsname{For the scorecard, the random forest and gradient boosting, reweighting changes ROC-AUC by at most 0.0022, so it achieves nothing that moving the threshold cannot, and it makes the probabilities worse calibrated. We therefore leave the training data unweighted. For the random forest, weighting even raises the recalibrated cost at $k=10$ (0.3354 against 0.3296). The raw-feature baseline behaves differently: balanced weights raise its ROC-AUC from 0.693 to 0.790, and after recalibration its cost falls from 0.5033 to 0.4203. We attribute this to misspecification. When a linear model cannot fit the data, changing the weights changes which errors its best linear fit makes, and here the weighted fit happens to rank better. Its cost is still much higher than that of the unweighted scorecard (0.3474).}
 \expandafter\def\csname res:sent:raw_negpi\endcsname{Permuting \texttt{late\_60\_89} actually \emph{raises} the baseline's test ROC-AUC by 0.069. Its fitted coefficient is negative ($-3.78$ on the standardised scale, Figure~\ref{fig:verify}b), i.e. the model has learned that more delinquencies mean lower risk. The most likely cause is the 98 code, which appears in all three late-payment columns at once: the negative weight partly cancels the huge positive contribution the other two columns make for those rows. None of the models that handle the codes show this.}
 \expandafter\def\csname res:sent:age_thr\endcsname{The two models' decline rates differ at every age mainly because their V2 thresholds at $k=10$ differ (0.075 for the scorecard, 0.119 for boosting, against the Bayes value 0.091), so overall they decline 20.8\% and 14.2\% of applicants; the shape of the age gradient is the same for both.}
 \expandafter\def\csname res:sent:agree_disc\endcsname{Their importance rankings agree well with the scorecard's points (Section~\ref{sec:res-explain}), so the ensembles rely on the same main risk drivers as the scorecard.}
@@ -191,6 +202,6 @@
 \expandafter\def\csname res:sent:concl_bayes\endcsname{once probabilities are calibrated, the Bayes rule $t^*=1/(1+k)$ gives decisions about as good as a threshold optimised on held-out data, so a lender can change its cost assumption without refitting.}
 \expandafter\def\csname res:sent:concl_governance\endcsname{Since the scorecard and the ensembles differ little in cost, choosing between them is mainly a question of governance. We would keep the scorecard as the default and use an ensemble only if its savings at the lender's own cost ratio justify the extra complexity and its explanations are good enough for regulators.}
 \expandafter\def\csname res:sent:gd_lesson\endcsname{on the collinear raw features plain gradient descent had not converged after 6,810 iterations, while Nesterov's method with restart converged in 481.}
-\expandafter\def\csname res:sent:age_disc\endcsname{Removing age changes the scorecard's CV ROC-AUC by -0.0024 (Table~\ref{tab:ageabl}), so age carries information the other features do not fully replace. Observed default rates fall from 12.5\% in the youngest band to 1.8\% in the oldest, and the decline rates follow these rates. The calibrated PDs track these rates closely (largest band-level gap 0.6 percentage points), so neither model is systematically miscalibrated for any age group, and the differences in decline rates across ages reflect differences in observed repayment.}
+\expandafter\def\csname res:sent:age_disc\endcsname{Removing age changes the scorecard's CV ROC-AUC by -0.0024 (Appendix, Table~\ref{tab:ageabl}), so age carries information the other features do not fully replace. Observed default rates fall from 12.5\% in the youngest band to 1.8\% in the oldest, and the calibrated PDs and decline rates follow them (Section~\ref{sec:res-age}). Calibration within each band rules out one specific problem, systematic over- or under-prediction of risk for an age group; it does not establish fairness under other criteria, such as equal error rates across groups.}
 \expandafter\def\csname res:sent:abstract_explain\endcsname{Permutation importance shows that the ensembles rank risk drivers much like the scorecard (Kendall $\tau=0.78$).}
 \expandafter\def\csname res:sent:abstract\endcsname{On 30,000 held-out borrowers, gradient boosting achieved the highest ROC-AUC, 0.868 (scorecard 0.862, raw baseline 0.711); at a 10:1 cost ratio the best policy cut expected cost by 51\% versus the best trivial rule.}

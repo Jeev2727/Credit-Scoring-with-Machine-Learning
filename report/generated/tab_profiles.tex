@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Monotone-binning check on the training partition only. Trend $\rho$: Spearman correlation between the group index and the default rate of the risk profile in Figure~\ref{fig:eda-profiles}; $\rho(x,y)$: Spearman correlation between the feature and the label, whose sign sets the direction of monotone binning. Rule: bin monotonically unless $|$trend $\rho|<0.5$ (no consistent trend) or the two correlations have opposite signs (a U-shaped profile).}
+\label{tab:profiles}
+\begin{tabular}{lrrrrcc}
+\toprule
+Feature & Groups & Trend $\rho$ & $\rho(x,y)$ & Default-rate range & Monotone (rule) & Monotone (model) \\
+\midrule
+\texttt{util} & 10 & +0.88 & +0.242 & 1.3--23.0\% & yes & yes \\
+\texttt{age} & 10 & -1.00 & -0.117 & 2.3--11.3\% & yes & yes \\
+\texttt{late\_30\_59} & 7 & +1.00 & +0.250 & 4.0--47.7\% & yes & yes \\
+\texttt{debt\_ratio} & 10 & +0.12 & +0.021 & 5.1--11.4\% & no & no \\
+\texttt{income} & 10 & -0.95 & -0.067 & 4.5--10.0\% & yes & yes \\
+\texttt{open\_lines} & 10 & -0.12 & -0.040 & 5.2--10.7\% & no & no \\
+\texttt{late\_90} & 7 & +0.89 & +0.341 & 4.6--68.9\% & yes & yes \\
+\texttt{real\_estate} & 7 & +0.79 & -0.037 & 5.3--18.6\% & no & no \\
+\texttt{late\_60\_89} & 7 & +0.89 & +0.276 & 5.0--73.3\% & yes & yes \\
+\texttt{dependents} & 7 & +0.96 & +0.047 & 5.9--12.5\% & yes & yes \\
+\bottomrule
+\end{tabular}
+\end{table}

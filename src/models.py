@@ -158,6 +158,15 @@ def points_table(sc: Pipeline) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def feature_points(sc: Pipeline, X: pd.DataFrame) -> pd.DataFrame:
+    """Unrounded points per feature (including its share of the constant); rows sum to the score."""
+    binner, lr = sc.named_steps["woe"], sc.named_steps["lr"]
+    F, O = score_scaling()
+    W = sc[:-1].transform(X)
+    m = len(binner.selected_)
+    return -F * W * lr.coef_[0] + (O - F * lr.intercept_[0]) / m
+
+
 def credit_score(sc: Pipeline, X: pd.DataFrame) -> np.ndarray:
     """Score = O + F * ln(odds of good) = O - F * logit(PD)."""
     F, O = score_scaling()

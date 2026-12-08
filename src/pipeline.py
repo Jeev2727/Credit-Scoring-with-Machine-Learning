@@ -79,9 +79,10 @@ def stage_data(source="real", budget_name="full"):
     _dirs()
     _update_meta(source=source, budget=budget_name, started=datetime.now())
     _log(f"loading {source} data")
+    _update_meta(versions=_versions(), seed=C.SEED)
     raw = D.load_raw(source)
-    aud = D.audit(raw)
-    df, clog = D.clean(raw)
+    aud = D.audit(raw)                    # whole file, documentation only
+    df, clog = D.clean(raw)               # label-free: removes age < 18
     y = df[C.TARGET].to_numpy()
     splits = D.make_splits(y)
     joblib.dump({"df": df, "splits": splits}, C.RESULTS_DIR / "data.joblib")
@@ -90,16 +91,31 @@ def stage_data(source="real", budget_name="full"):
     aud["raw_pearson_late_30_90"] = float(raw["late_30_59"].corr(raw["late_90"]))
     nonsent = ~raw[C.LATE_COLS].isin(C.SENTINEL_CODES).any(axis=1)
     aud["clean_pearson_late_30_90"] = float(raw.loc[nonsent, "late_30_59"].corr(raw.loc[nonsent, "late_90"]))
+    # Everything that uses the labels and informs a modelling decision sees the training split only.
+    train = df.iloc[splits.train]
+    aud["train"] = D.label_audit(train)
+    aud["duplicates_split"] = D.duplicate_overlap(df, splits)
     (C.RESULTS_DIR / "audit.json").write_text(json.dumps(aud, indent=2))
     save_table(D.describe_features(raw), "feature_summary")
     save_table(D.split_summary(y, splits), "split_summary")
-    _log("EDA figures")
-    P.eda_quality(raw, aud)
-    P.eda_distributions(raw)
-    P.eda_risk_profiles(raw)
-    corr = P.eda_correlation(raw)
+    save_table(D.risk_profile_check(train), "risk_profile_check")
+    _log("EDA figures (training split)")
+    P.eda_quality(train, aud)
+    P.eda_distributions(train)
+    P.eda_risk_profiles(train)
+    corr = P.eda_correlation(train)
     corr.to_csv(C.TABLES_DIR / "spearman_corr.csv")
     return aud
+
+
+def _versions() -> dict:
+    import platform
+    import matplotlib
+    import scipy
+    import sklearn
+    return {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__,
+            "scipy": scipy.__version__, "scikit-learn": sklearn.__version__,
+            "matplotlib": matplotlib.__version__, "joblib": joblib.__version__}
 
 
 def stage_tune(names=C.MODEL_ORDER):
@@ -265,6 +281,9 @@ def stage_evaluate():
                        z=np.nan, p_value=np.nan, ci_lo=lo, ci_hi=hi))
     save_table(pd.DataFrame(dl), "delong")
 
+    _log("duplicate sensitivity")
+    save_table(duplicate_sensitivity(X, y_all, s, P_), "duplicate_sensitivity")
+
     # failure analysis at k = 10 for the best-cost model
     c10 = costs[(costs.k == 10) & (costs.rule == "empirical")].set_index("model")["cost"]
     best = c10.idxmin()
@@ -309,6 +328,49 @@ def stage_evaluate():
             cuts[k] = float(above.min()) if len(above) else float(grid.max())
         P.score_distribution(scores, y, cuts)
         save_table(pd.DataFrame([dict(k=k, score_cutoff=v) for k, v in cuts.items()]), "score_cutoffs")
+        # Table A1 shows whole points: how far is the sum of rounded points from the exact score?
+        diff = M.feature_points(sc, Xt).round().sum(axis=1).to_numpy() - scores
+        save_table(pd.DataFrame([dict(max_abs_diff=float(np.abs(diff).max()),
+                                      mean_abs_diff=float(np.abs(diff).mean()),
+                                      share_within_1=float((np.abs(diff) <= 1).mean()))]), "score_rounding")
+
+
+def duplicate_sensitivity(X, y, s, P_) -> pd.DataFrame:
+    """Do exact duplicates shared between the splits inflate the test results?
+
+    (a) the fitted models on the test split without the rows that have an exact copy in
+        train/V1/V2 (calibrators and V2 thresholds unchanged);
+    (b) each tuned pipeline refit on a training split with exact duplicates removed and
+        with every row that has a copy in the test split removed, scored on (a)'s test rows.
+    """
+    from sklearn.base import clone
+    df = X.assign(**{C.TARGET: y})
+    overlap = D.test_overlap_mask(df, s)
+    keep = ~overlap
+    cols = [C.TARGET] + C.FEATURES
+    key = pd.util.hash_pandas_object(df[cols], index=False).to_numpy()
+    tr = df.iloc[s.train]
+    tr_ok = ~tr.duplicated(cols).to_numpy() & ~np.isin(key[s.train], key[s.test])
+    Xtr_d, ytr_d = tr.loc[tr_ok, C.FEATURES], tr.loc[tr_ok, C.TARGET].to_numpy()
+    yt, Xt = P_["y"]["test"], X.iloc[s.test]
+    rows = []
+    for m, model in load_models().items():
+        raw, cal = P_["raw"][m]["test"], P_["cal"][m]["test"]
+        t10 = P_["thr"][m][10]["empirical"]
+        refit = clone(model).fit(Xtr_d, ytr_d).predict_proba(Xt.iloc[keep])[:, 1]
+        rows.append(dict(model=m, n_test=len(yt), n_test_dedup=int(keep.sum()),
+                         n_train_dedup=int(tr_ok.sum()),
+                         auc_full=roc_auc_score(yt, raw), auc_dedup=roc_auc_score(yt[keep], raw[keep]),
+                         ap_full=average_precision_score(yt, raw),
+                         ap_dedup=average_precision_score(yt[keep], raw[keep]),
+                         brier_full=brier_score_loss(yt, cal), brier_dedup=brier_score_loss(yt[keep], cal[keep]),
+                         cost10_full=E.expected_cost(yt, cal, t10, 10),
+                         cost10_dedup=E.expected_cost(yt[keep], cal[keep], t10, 10),
+                         auc_refit=roc_auc_score(yt[keep], refit),
+                         ap_refit=average_precision_score(yt[keep], refit)))
+        _log(f"  {m}: AUC full {rows[-1]['auc_full']:.4f}  dedup {rows[-1]['auc_dedup']:.4f}  "
+             f"refit {rows[-1]['auc_refit']:.4f}")
+    return pd.DataFrame(rows)
 
 
 def stage_explain():
@@ -399,7 +461,7 @@ def stage_ablate():
 
     _log("ablation B: class weighting")
     rows = []
-    for m in ("lr_raw", "scorecard", "hgb"):
+    for m in C.MODEL_ORDER:
         for cw in (None, "balanced"):
             pipe = M.build(m, class_weight=cw, rf_trees=b["rf_trees"], **clean_p(m))
             p = cross_val_predict(pipe, Xtr, ytr, cv=cv, method="predict_proba")[:, 1]

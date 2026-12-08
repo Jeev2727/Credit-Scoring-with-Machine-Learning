@@ -1,12 +1,12 @@
 \begin{table}[htbp]
 \centering
-\scriptsize
-
-\caption{Paired comparisons on the test split. DeLong's test for correlated ROC curves~\cite{delong}; PR-AUC and cost differences use paired bootstrap percentile intervals. Negative cost differences favour the first model.}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Paired comparisons on the test split. $z$ and $p$: DeLong's test for correlated ROC curves~\cite{delong}; PR-AUC and cost differences use paired bootstrap percentile intervals. Negative cost differences favour the first model.}
 \label{tab:significance}
 \begin{tabular}{lrrrll}
 \toprule
-Comparison & $\Delta$ROC-AUC & DeLong $z$ & DeLong $p$ & $\Delta$PR-AUC [95\% CI] & $\Delta$cost, $k=10$ [95\% CI] \\
+Comparison & $\Delta$ROC-AUC & $z$ & $p$ & $\Delta$PR-AUC [95\% CI] & $\Delta$cost, $k=10$ [95\% CI] \\
 \midrule
 LR (raw features) $-$ WoE scorecard & -0.1514 & -22.56 & $p<0.001$ & -0.128 [-0.148, -0.111] & +0.1474 [+0.1304, +0.1658] \\
 Random forest $-$ WoE scorecard & +0.0047 & 2.95 & $p=0.003$ & +0.021 [+0.011, +0.032] & -0.0131 [-0.0225, -0.0033] \\

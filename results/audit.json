@@ -64,5 +64,23 @@
     "n_after_cleaning": 149999
   },
   "raw_pearson_late_30_90": 0.9836026812820723,
-  "clean_pearson_late_30_90": 0.2181465527110336
+  "clean_pearson_late_30_90": 0.2181465527110336,
+  "train": {
+    "n_rows": 89999,
+    "prevalence": 0.06684518716874632,
+    "default_rate_income_missing": 0.05600400823915827,
+    "default_rate_income_present": 0.06954855905380643,
+    "sentinel_rows": 164,
+    "sentinel_default_rate": 0.5487804878048781
+  },
+  "duplicates_split": {
+    "duplicate_rows": 609,
+    "rows_in_groups": 960,
+    "groups": 351,
+    "groups_across_splits": 245,
+    "test_with_copy_in_train": 166,
+    "test_with_copy_in_fit": 187,
+    "default_rate_in_groups": 0.03333333333333333,
+    "income_missing_in_groups": 0.8458333333333333
+  }
 }

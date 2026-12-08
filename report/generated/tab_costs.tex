@@ -1,30 +1,30 @@
 \begin{table}[htbp]
 \centering
-\scriptsize
+\footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{Expected cost per applicant on the test split (declined good = 1, approved default = $k$). ``Normalized'' divides by the cheaper trivial policy. Bold: lowest cost for each $k$.}
+\caption{Expected cost per applicant on the test split (declined good = 1, approved default = $k$). ``Normalized'' divides by the cheaper trivial policy. Declined: share of applicants declined; Caught: share of defaulters declined (both at the V2 threshold). Bold: lowest cost for each $k$.}
 \label{tab:costs}
 \begin{tabular}{rrllllrrr}
 \toprule
-$k$ & $t^*_{\rm Bayes}$ & Model & $t$ (V2) & Cost, V2 threshold [95\% CI] & Cost, Bayes $t^*$ & Normalized & Decline rate & Defaults caught \\
+$k$ & $t^*_{\rm Bayes}$ & Model & $t$ (V2) & Cost, V2 threshold [95\% CI] & Cost, Bayes $t^*$ & Normalized & Declined & Caught \\
 \midrule
 5 & 0.167 & LR (raw features) & 0.170 & 0.2742 [0.2631, 0.2860] & 0.2742 & 0.821 & 7.3\% & 33.2\% \\
  &  & WoE scorecard & 0.143 & 0.2221 [0.2123, 0.2326] & 0.2258 & 0.665 & 10.1\% & 53.2\% \\
  &  & Random forest & 0.126 & 0.2207 [0.2125, 0.2299] & 0.2157 & 0.661 & 13.9\% & 63.0\% \\
  &  & Gradient boosting & 0.144 & \textbf{0.2147 [0.2054, 0.2241]} & 0.2167 & 0.643 & 12.0\% & 59.7\% \\
- &  & \textit{Approve all / decline all} &  & 0.3342 / 0.9332 &  & 1.000 &  &  \\
+ &  & \textit{Approve / decline all} &  & 0.3342 / 0.9332 &  & 1.000 &  &  \\
 \midrule
 10 & 0.091 & LR (raw features) & 0.100 & 0.4906 [0.4689, 0.5108] & 0.4906 & 0.734 & 12.8\% & 41.6\% \\
  &  & WoE scorecard & 0.075 & 0.3431 [0.3282, 0.3583] & 0.3459 & 0.513 & 20.8\% & 72.6\% \\
  &  & Random forest & 0.085 & \textbf{0.3300 [0.3163, 0.3451]} & 0.3288 & 0.494 & 20.2\% & 73.5\% \\
  &  & Gradient boosting & 0.119 & 0.3375 [0.3217, 0.3538] & 0.3343 & 0.505 & 14.2\% & 64.3\% \\
- &  & \textit{Approve all / decline all} &  & 0.6683 / 0.9332 &  & 1.000 &  &  \\
+ &  & \textit{Approve / decline all} &  & 0.6683 / 0.9332 &  & 1.000 &  &  \\
 \midrule
 20 & 0.048 & LR (raw features) & 0.049 & 0.7745 [0.7433, 0.8094] & 0.7705 & 0.830 & 37.6\% & 66.9\% \\
  &  & WoE scorecard & 0.043 & 0.4787 [0.4571, 0.5015] & 0.4755 & 0.513 & 33.9\% & 85.3\% \\
  &  & Random forest & 0.056 & 0.4722 [0.4486, 0.4972] & 0.4612 & 0.506 & 28.6\% & 81.9\% \\
  &  & Gradient boosting & 0.052 & \textbf{0.4602 [0.4364, 0.4849]} & 0.4548 & 0.493 & 29.0\% & 83.1\% \\
- &  & \textit{Approve all / decline all} &  & 1.3367 / 0.9332 &  & 1.000 &  &  \\
+ &  & \textit{Approve / decline all} &  & 1.3367 / 0.9332 &  & 1.000 &  &  \\
 \bottomrule
 \end{tabular}
 \end{table}

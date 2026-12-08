@@ -20,7 +20,7 @@ Table~\ref{tab:verify} compares our solver with scikit-learn's L-BFGS solver on 
 \end{figure}
 
 \subsection{The Scorecard}\label{sec:res-scorecard}
-Cross-validation selected $\lambda=\res{lam_sc}$ and a minimum bin share of $\rho=\res{minshare_sc}$. The strongest features by information value (Table~\ref{tab:iv}) are \res{iv_top}; the top feature has $\mathrm{IV}=\res{iv_top1_v}$. \res{sent:iv_high} In the final model \res{iv_dropped}, leaving \res{n_sc_feats} features. Figure~\ref{fig:woe} shows the learned WoE profiles for four features. They are monotone where a trend was imposed and free elsewhere, and the 96/98 codes fall into a strongly negative (risky) missing bin for every late-payment feature. The complete points table is in the Appendix (Table~\ref{tab:points}). Figure~\ref{fig:scoredist} shows the score distributions of good and bad borrowers. The score cut-offs equivalent to the V2 thresholds are \res{cut_k5}, \res{cut_k10} and \res{cut_k20} points for $k=5,10,20$. \res{sent:regb}
+Cross-validation selected $\lambda=\res{lam_sc}$ and a minimum bin share of $\rho=\res{minshare_sc}$. The strongest features by information value (Table~\ref{tab:iv}) are \res{iv_top}; the top feature has $\mathrm{IV}=\res{iv_top1_v}$. \res{sent:iv_high} In the final model \res{iv_dropped}, leaving \res{n_sc_feats} features. Figure~\ref{fig:woe} shows the learned WoE profiles for four features. They are monotone where a trend was imposed and free elsewhere, and the 96/98 codes fall into a strongly negative (risky) missing bin for every late-payment feature. The complete points table is in the Appendix (Table~\ref{tab:points}). The score distributions of good and bad borrowers are in the Appendix (Figure~\ref{fig:scoredist}). The score cut-offs equivalent to the V2 thresholds are \res{cut_k5}, \res{cut_k10} and \res{cut_k20} points for $k=5,10,20$. \res{sent:regb}
 
 \input{generated/tab_iv}
 
@@ -29,13 +29,6 @@ Cross-validation selected $\lambda=\res{lam_sc}$ and a minimum bin share of $\rh
 \includegraphics[width=\linewidth]{figures/woe_profiles.pdf}
 \caption{Learned WoE per bin (training split). Positive WoE = safer than average. ``missing'' bins hold missing values or the 96/98 codes.}
 \label{fig:woe}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.62\linewidth]{figures/score_distribution.pdf}
-\caption{Scorecard points of repaid and delinquent test borrowers, with the score cut-offs equivalent to the V2 thresholds (applicants below a cut-off are declined).}
-\label{fig:scoredist}
 \end{figure}
 
 \subsection{Hyper-parameter Tuning}\label{sec:res-tuning}
@@ -75,7 +68,7 @@ Table~\ref{tab:costs} gives the expected test cost under the V2-chosen and the B
 
 \input{generated/tab_costs}
 
-\paragraph{Bayes versus empirical thresholds.} On average the empirical V2 threshold differs from $1/(1+k)$ by \res{thr_absdiff}, and the two rules' test costs differ by \res{bayes_emp_meanabs} on average (at most \res{bayes_emp_max}). The data-free Bayes threshold is at least as good as the V2-optimised one in \res{bayes_wins} model--$k$ combinations. So once the probabilities are calibrated, the cost-optimal threshold can be taken from Eq.~(\ref{eq:bayes}) instead of being estimated. Figure~\ref{fig:cost}(a) shows the V2 cost curves around $t^*$, and Figure~\ref{fig:cost}(b) shows how the comparison changes as the cost ratio varies from 1 to 50.
+\paragraph{Bayes versus empirical thresholds.} On average the empirical V2 threshold differs from $1/(1+k)$ by \res{thr_absdiff}, and the two rules' test costs differ by \res{bayes_emp_meanabs} on average (at most \res{bayes_emp_max}). \res{sent:bayes_wins} So once the probabilities are calibrated, the cost-optimal threshold can be taken from Eq.~(\ref{eq:bayes}) instead of being estimated. Figure~\ref{fig:cost}(a) shows the V2 cost curves around $t^*$, and Figure~\ref{fig:cost}(b) shows how the comparison changes as the cost ratio varies from 1 to 50.
 
 \begin{figure}[htbp]
 \centering
@@ -110,9 +103,8 @@ Table~\ref{tab:classweight} reports the ablation of Section~\ref{sec:method-imb}
 \input{generated/tab_classweight}
 
 \subsection{Age and Fairness}\label{sec:res-age}
-Removing age changes the CV ROC-AUC by \res{age_dauc_sc} for the scorecard and \res{age_dauc_hgb} for gradient boosting (Table~\ref{tab:ageabl}). Table~\ref{tab:agebands} and Figure~\ref{fig:age} break down test outcomes by age band. The observed default rate is \res{age_young_dr} in the youngest band (\res{age_young_band}) and \res{age_old_dr} in the oldest (\res{age_old_band}). \res{sent:age_cal} At $k=10$ boosting declines \res{age_young_decl} of the youngest band and \res{age_old_decl} of the oldest. \res{sent:age_thr} Whether such differences in decline rates are acceptable is a policy question, which we return to in Section~\ref{sec:discussion}.
+Removing age changes the CV ROC-AUC by \res{age_dauc_sc} for the scorecard and \res{age_dauc_hgb} for gradient boosting (Appendix, Table~\ref{tab:ageabl}). Table~\ref{tab:agebands} and Figure~\ref{fig:age} break down test outcomes by age band. The observed default rate is \res{age_young_dr} in the youngest band (\res{age_young_band}) and \res{age_old_dr} in the oldest (\res{age_old_band}). \res{sent:age_cal} At $k=10$ boosting declines \res{age_young_decl} of the youngest band and \res{age_old_decl} of the oldest. \res{sent:age_thr} Whether such differences in decline rates are acceptable is a policy question, which we return to in Section~\ref{sec:discussion}.
 
-\input{generated/tab_age_ablation}
 \input{generated/tab_age_bands}
 
 \begin{figure}[htbp]
@@ -127,4 +119,4 @@ Table~\ref{tab:failure} profiles the decisions of \res{fail_model} at $k=10$. It
 
 \input{generated/tab_failure}
 
-The remaining limitations come from the data. The file has no application dates, so we cannot test for temporal drift, the main risk to a deployed scorecard. The costs are stylised: real losses depend on exposure, recovery and margin, none of which is recorded. The labels exist only for borrowers who were granted credit, so the models have never seen the outcomes of rejected applicants (the reject-inference problem~\cite{hand}). Finally, age is the only protected attribute we can examine.
+The remaining limitations come from the data. The file has no application dates, so we cannot test for temporal drift, the main risk to a deployed scorecard. The costs are stylised: real losses depend on exposure, recovery and margin, none of which is recorded. The labels exist only for borrowers who were granted credit, so the models have never seen the outcomes of rejected applicants (the reject-inference problem~\cite{hand}). Exact duplicates cannot be told apart from distinct borrowers, although they do not measurably inflate our test results (Section~\ref{sec:quality}). Finally, age is the only protected attribute we can examine.
