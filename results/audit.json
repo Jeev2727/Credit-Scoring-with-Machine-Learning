@@ -1,0 +1,68 @@
+{
+  "n_rows": 150000,
+  "n_pos": 10026,
+  "prevalence": 0.06684,
+  "missing": {
+    "income": 29731,
+    "dependents": 3924
+  },
+  "missing_frac": {
+    "income": 0.19820666666666667,
+    "dependents": 0.02616
+  },
+  "default_rate_income_missing": 0.05613669234132723,
+  "default_rate_income_present": 0.06948590243537403,
+  "dependents_missing_and_income_missing": 3924,
+  "sentinel_rows": 269,
+  "sentinel_counts": {
+    "late_30_59": {
+      "96": 5,
+      "98": 264
+    },
+    "late_60_89": {
+      "96": 5,
+      "98": 264
+    },
+    "late_90": {
+      "96": 5,
+      "98": 264
+    }
+  },
+  "sentinel_all_three": 269,
+  "sentinel_default_rate": 0.5464684014869888,
+  "max_late_non_sentinel": {
+    "late_30_59": 13,
+    "late_60_89": 11,
+    "late_90": 17
+  },
+  "age_below_min": 1,
+  "duplicates": 609,
+  "quantiles": {
+    "util": {
+      "0.5": 0.154180737,
+      "0.99": 1.0929557681400022,
+      "1.0": 50708.0
+    },
+    "debt_ratio": {
+      "0.5": 0.366507841,
+      "0.99": 4979.040000000037,
+      "1.0": 329664.0
+    },
+    "income": {
+      "0.5": 5400.0,
+      "0.99": 25000.0,
+      "1.0": 3008750.0
+    }
+  },
+  "util_gt_1": 3321,
+  "util_gt_10": 241,
+  "debt_ratio_gt_10": 28877,
+  "debt_ratio_gt_10_income_missing": 26771,
+  "income_zero": 1634,
+  "cleaning": {
+    "removed_age": 1,
+    "n_after_cleaning": 149999
+  },
+  "raw_pearson_late_30_90": 0.9836026812820723,
+  "clean_pearson_late_30_90": 0.2181465527110336
+}

@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Effect of the cleaning choices (stratified CV on the training split; mean $\pm$ s.d. over folds).}
+\label{tab:cleaning}
+\begin{tabular}{lccrrrr}
+\toprule
+Model & 96/98 $\to$ NaN & Missing flags & ROC-AUC & PR-AUC & Brier & Log-loss \\
+\midrule
+Logistic regression & no & no & 0.6930 $\pm$ 0.0101 & 0.2304 & 0.0578 & 0.2261 \\
+Logistic regression & no & yes & 0.6928 $\pm$ 0.0102 & 0.2307 & 0.0578 & 0.2261 \\
+Logistic regression & yes & no & 0.8139 $\pm$ 0.0046 & 0.3549 & 0.0525 & 0.1989 \\
+Logistic regression & yes & yes & 0.8136 $\pm$ 0.0047 & 0.3549 & 0.0525 & 0.1989 \\
+\midrule
+Gradient boosting & no & no & 0.8646 $\pm$ 0.0038 & 0.4043 & 0.0489 & 0.1775 \\
+Gradient boosting & no & yes & 0.8648 $\pm$ 0.0038 & 0.4051 & 0.0489 & 0.1774 \\
+Gradient boosting & yes & no & 0.8646 $\pm$ 0.0037 & 0.4035 & 0.0489 & 0.1776 \\
+Gradient boosting & yes & yes & 0.8647 $\pm$ 0.0038 & 0.4031 & 0.0489 & 0.1775 \\
+\bottomrule
+\end{tabular}
+\end{table}

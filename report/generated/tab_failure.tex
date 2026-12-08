@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Who the random forest gets wrong at $k=10$ (test split, V2 threshold).}
+\label{tab:failure}
+\begin{tabular}{lrrrrrr}
+\toprule
+Group & $n$ & Mean PD & Any prior late & Median util & Median age & Income missing \\
+\midrule
+Caught defaulters (TP) & 1,473 & 33.3\% & 86\% & 0.95 & 44 & 18\% \\
+Missed defaulters (FN) & 532 & 4.3\% & 16\% & 0.35 & 48 & 13\% \\
+Wrongly declined (FP) & 4,581 & 20.5\% & 68\% & 0.83 & 45 & 16\% \\
+Correctly approved (TN) & 23,414 & 2.3\% & 7\% & 0.09 & 54 & 20\% \\
+\bottomrule
+\end{tabular}
+\end{table}

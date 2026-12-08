@@ -1,0 +1,11 @@
+feature,description,missing_pct,median,p99,max
+util,Revolving utilisation of unsecured lines (balance / limit),0.0,0.154180737,1.0929557681400022,50708.0
+age,Borrower age in years,0.0,52.0,87.0,109.0
+late_30_59,"Times 30--59 days past due (not worse), last 2 years",0.0,0.0,4.0,98.0
+debt_ratio,Monthly debt payments / monthly gross income,0.0,0.366507841,4979.040000000037,329664.0
+income,Monthly income (USD),19.820666666666668,5400.0,25000.0,3008750.0
+open_lines,Number of open credit lines and loans,0.0,8.0,24.0,58.0
+late_90,Times 90+ days late,0.0,0.0,3.0,98.0
+real_estate,Number of real-estate loans or lines,0.0,1.0,4.0,54.0
+late_60_89,"Times 60--89 days past due (not worse), last 2 years",0.0,0.0,2.0,98.0
+dependents,Number of dependents (excluding self),2.616,0.0,4.0,20.0

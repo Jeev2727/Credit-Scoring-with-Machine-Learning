@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Calibration-method selection by 5-fold CV log-loss inside V1, and the expected calibration error (15 equal-mass bins) on the untouched test split before and after calibration.}
+\label{tab:calibration}
+\begin{tabular}{lrrrlrr}
+\toprule
+Model & CV log-loss: none & sigmoid & isotonic & Chosen & Test ECE before & Test ECE after \\
+\midrule
+LR (raw features) & 0.2261 & 0.2264 & \textbf{0.2212} & isotonic & 0.0183 & 0.0067 \\
+WoE scorecard & \textbf{0.1880} & 0.1881 & 0.1885 & none & 0.0082 & 0.0082 \\
+Random forest & \textbf{0.1806} & 0.1807 & 0.1825 & none & 0.0044 & 0.0044 \\
+Gradient boosting & \textbf{0.1803} & 0.1804 & 0.1830 & none & 0.0053 & 0.0053 \\
+\bottomrule
+\end{tabular}
+\end{table}

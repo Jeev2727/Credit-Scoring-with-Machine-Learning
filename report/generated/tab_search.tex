@@ -1,0 +1,29 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Hyper-parameter search spaces (stratified 5-fold CV on the training split, refit on log-loss). Random forest: 20 random candidates with 300 trees; gradient boosting: 30 random candidates, up to 1000 boosting iterations with early stopping (patience 30) on a 10\% internal hold-out.}
+\label{tab:search}
+\begin{tabular}{lllll}
+\toprule
+Model & Search & Hyper-parameter & Search space & Selected \\
+\midrule
+LR (raw features) & grid & \texttt{lam} & 1e-05, 0.0001, 0.001, 0.01, 0.1 & 1e-05 \\
+\midrule
+WoE scorecard & grid & \texttt{lam} & 1e-05, 0.0001, 0.001, 0.01 & 0.0001 \\
+ &  & \texttt{min\_bin\_share} & 0.02, 0.05, 0.08 & 0.02 \\
+\midrule
+Random forest & random & \texttt{max\_features} & 0.2, 0.33, 0.5, 0.7 & 0.2 \\
+ &  & \texttt{min\_samples\_leaf} & 5, 10, 25, 50, 100, 200 & 5 \\
+ &  & \texttt{max\_depth} & None, 8, 12, 16, 24 & 16 \\
+ &  & \texttt{max\_samples} & 0.3, 0.5, 0.8, None & 0.8 \\
+\midrule
+Gradient boosting & random & \texttt{learning\_rate} & log-uniform [0.01, 0.3] & 0.01599 \\
+ &  & \texttt{max\_leaf\_nodes} & integer [8, 63] & 40 \\
+ &  & \texttt{min\_samples\_leaf} & 20, 50, 100, 200, 400 & 100 \\
+ &  & \texttt{l2\_regularization} & log-uniform [0.001, 10] & 0.0795 \\
+ &  & \texttt{max\_features} & uniform [0.5, 1] & 0.5273 \\
+ &  & \texttt{max\_depth} & None, 3, 5, 8 & None \\
+\bottomrule
+\end{tabular}
+\end{table}

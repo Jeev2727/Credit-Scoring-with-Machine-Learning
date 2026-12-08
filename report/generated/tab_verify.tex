@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Our gradient-descent logistic regression versus scikit-learn (L-BFGS, tol $10^{-12}$) on the training split, at the tuned $\lambda$. $^\dagger$Plain gradient descent stopped at its iteration cap before reaching the tolerance.}
+\label{tab:verify}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & $d$ & $\lambda$ & sklearn $C$ & Iter. (Nesterov) & Iter. (plain) & $\max|\Delta w_j|$ & $\max|\Delta p_i|$ & $J_{\rm ours}-J_{\rm sk}$ \\
+\midrule
+LR (raw features) & 10 & 1e-05 & 1.11 & 481 & 6,810$^\dagger$ & 6.4e-06 & 3.9e-06 & -5.5e-14 \\
+WoE scorecard & 10 & 0.0001 & 0.111 & 281 & 3,540 & 1.2e-06 & 4.7e-07 & -2.8e-15 \\
+\bottomrule
+\end{tabular}
+\end{table}

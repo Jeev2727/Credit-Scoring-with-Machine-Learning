@@ -1,0 +1,40 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+
+\caption{Five best candidates per model (CV means on the training split).}
+\label{tab:cvtop}
+\begin{tabular}{rlrrr}
+\toprule
+Rank & Hyper-parameters & Log-loss & ROC-AUC & PR-AUC \\
+
+\multicolumn{5}{l}{\textbf{LR (raw features)}} \\
+1 & \parbox[t]{8.2cm}{\raggedright lam=1e-05} & 0.2260 & 0.6934 & 0.2316 \\
+2 & \parbox[t]{8.2cm}{\raggedright lam=0.0001} & 0.2261 & 0.6944 & 0.2275 \\
+3 & \parbox[t]{8.2cm}{\raggedright lam=0.001} & 0.2288 & 0.6944 & 0.1977 \\
+4 & \parbox[t]{8.2cm}{\raggedright lam=0.01} & 0.2344 & 0.6703 & 0.1393 \\
+5 & \parbox[t]{8.2cm}{\raggedright lam=0.1} & 0.2382 & 0.6678 & 0.1395 \\
+\midrule
+\multicolumn{5}{l}{\textbf{WoE scorecard}} \\
+1 & \parbox[t]{8.2cm}{\raggedright lam=0.0001, min\_bin\_share=0.02} & 0.1829 & 0.8568 & 0.3796 \\
+2 & \parbox[t]{8.2cm}{\raggedright lam=1e-05, min\_bin\_share=0.02} & 0.1829 & 0.8567 & 0.3796 \\
+3 & \parbox[t]{8.2cm}{\raggedright lam=0.001, min\_bin\_share=0.02} & 0.1830 & 0.8568 & 0.3793 \\
+4 & \parbox[t]{8.2cm}{\raggedright lam=0.01, min\_bin\_share=0.02} & 0.1843 & 0.8548 & 0.3773 \\
+5 & \parbox[t]{8.2cm}{\raggedright lam=0.0001, min\_bin\_share=0.05} & 0.1855 & 0.8496 & 0.3640 \\
+\midrule
+\multicolumn{5}{l}{\textbf{Random forest}} \\
+1 & \parbox[t]{8.2cm}{\raggedright min\_samples\_leaf=5, max\_samples=0.8, max\_features=0.2, max\_depth=16} & 0.1779 & 0.8642 & 0.3985 \\
+2 & \parbox[t]{8.2cm}{\raggedright min\_samples\_leaf=50, max\_samples=0.5, max\_features=0.7, max\_depth=12} & 0.1780 & 0.8643 & 0.3973 \\
+3 & \parbox[t]{8.2cm}{\raggedright min\_samples\_leaf=25, max\_samples=0.3, max\_features=0.2, max\_depth=None} & 0.1783 & 0.8656 & 0.3997 \\
+4 & \parbox[t]{8.2cm}{\raggedright min\_samples\_leaf=25, max\_samples=0.5, max\_features=0.7, max\_depth=None} & 0.1785 & 0.8627 & 0.3976 \\
+5 & \parbox[t]{8.2cm}{\raggedright min\_samples\_leaf=25, max\_samples=0.8, max\_features=0.7, max\_depth=16} & 0.1786 & 0.8626 & 0.3960 \\
+\midrule
+\multicolumn{5}{l}{\textbf{Gradient boosting}} \\
+1 & \parbox[t]{8.2cm}{\raggedright l2\_regularization=0.0795, learning\_rate=0.016, max\_depth=None, max\_features=0.527, max\_leaf\_nodes=40, min\_samples\_leaf=100} & 0.1777 & 0.8647 & 0.3999 \\
+2 & \parbox[t]{8.2cm}{\raggedright l2\_regularization=0.00639, learning\_rate=0.0149, max\_depth=None, max\_features=0.81, max\_leaf\_nodes=23, min\_samples\_leaf=20} & 0.1777 & 0.8647 & 0.3997 \\
+3 & \parbox[t]{8.2cm}{\raggedright l2\_regularization=0.00428, learning\_rate=0.012, max\_depth=5, max\_features=0.547, max\_leaf\_nodes=27, min\_samples\_leaf=100} & 0.1777 & 0.8648 & 0.3996 \\
+4 & \parbox[t]{8.2cm}{\raggedright l2\_regularization=0.18, learning\_rate=0.0391, max\_depth=3, max\_features=0.672, max\_leaf\_nodes=44, min\_samples\_leaf=100} & 0.1778 & 0.8643 & 0.4014 \\
+5 & \parbox[t]{8.2cm}{\raggedright l2\_regularization=0.01, learning\_rate=0.0446, max\_depth=8, max\_features=0.536, max\_leaf\_nodes=31, min\_samples\_leaf=20} & 0.1779 & 0.8645 & 0.3983 \\
+\bottomrule
+\end{tabular}
+\end{table}

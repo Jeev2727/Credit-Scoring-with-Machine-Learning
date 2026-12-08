@@ -1,0 +1,11 @@
+feature,iv,n_bins,direction,selected
+util,1.1630621288926615,8,increasing,True
+late_90,0.8646002797452034,3,increasing,True
+late_30_59,0.7486396723615876,5,increasing,True
+late_60_89,0.6024338362927261,3,increasing,True
+age,0.2556116128233005,8,decreasing,True
+open_lines,0.086641482672976,8,none,True
+income,0.0755220844494146,9,decreasing,True
+debt_ratio,0.07236189575966058,8,none,True
+real_estate,0.06180307162100142,5,none,True
+dependents,0.040051119700607825,6,increasing,True

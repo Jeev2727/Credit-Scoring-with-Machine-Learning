@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+
+\caption{Test-set performance (30,000 applicants, 2,005 defaults) with 95\% percentile bootstrap intervals (1000 replicates). Ranking metrics use the models' own scores; Brier, log-loss and ECE use the calibrated probabilities.}
+\label{tab:test}
+\begin{tabular}{lllllrr}
+\toprule
+Model & ROC-AUC & PR-AUC & Brier & Log-loss & ECE & KS \\
+\midrule
+LR (raw features) & 0.711 [0.696, 0.724] & 0.240 [0.220, 0.261] & 0.0566 [0.0546, 0.0587] & 0.2178 & 0.0067 & 0.329 \\
+WoE scorecard & 0.862 [0.853, 0.870] & 0.368 [0.346, 0.391] & 0.0508 [0.0488, 0.0527] & 0.1834 & 0.0082 & 0.566 \\
+Random forest & 0.867 [0.859, 0.875] & 0.389 [0.367, 0.412] & 0.0495 [0.0477, 0.0514] & 0.1781 & 0.0044 & 0.578 \\
+Gradient boosting & 0.868 [0.859, 0.876] & 0.391 [0.369, 0.415] & 0.0494 [0.0476, 0.0514] & 0.1778 & 0.0053 & 0.581 \\
+\bottomrule
+\end{tabular}
+\end{table}

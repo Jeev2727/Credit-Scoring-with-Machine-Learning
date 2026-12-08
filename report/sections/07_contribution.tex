@@ -1,0 +1,11 @@
+\section{Contribution of Each Team Member}\label{sec:contrib}
+
+We divided the work as planned in our proposal, and split the additional analyses requested in the proposal review between us.
+
+\paragraph{Jeevan Mandala} was responsible for the data pipeline and the linear models: the data audit, including the analysis of the 96/98 sentinel codes and the missing values; the cleaning and the stratified split design; the supervised WoE binning and the scorecard points scaling; the from-scratch logistic regression and its verification against scikit-learn; the raw-feature baseline; and the cost analysis with the Bayes and empirical thresholds.
+
+\paragraph{Gagana Chakrabhavi Venkatappa} was responsible for the ensemble models and the probability layer: the random-forest and gradient-boosting pipelines and their randomized hyper-parameter searches; the selection and fitting of calibrators on V1; the explainability analysis (permutation importance and partial dependence compared against the scorecard); and the class-weighting ablation.
+
+\paragraph{Joint work.} We designed the experimental protocol together at the start of the project, agreeing on the four-way split, the cost model and the metrics. Both of us worked on the statistical testing (bootstrap intervals and DeLong tests), the age and fairness analysis and the cleaning ablation. Each of us reviewed the other's code before the final runs. Each member drafted the report sections on their own components; we wrote the Introduction, Discussion and Conclusions together and then edited the whole report together.
+
+\paragraph{Group dynamics.} We met regularly to combine our parts and to check progress against the timeline in our proposal. The two main blocks of work (data and linear models; ensembles and calibration) took about the same effort, and we shared the remaining tasks, so the workload was even. Both of us have read and approved this report.

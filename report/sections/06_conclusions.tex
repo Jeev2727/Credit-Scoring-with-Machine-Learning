@@ -1,0 +1,7 @@
+\section{Conclusions}\label{sec:conclusions}
+
+We compared an interpretable WoE scorecard, a raw-feature logistic baseline, a random forest and gradient boosting for predicting serious delinquency on the Give Me Some Credit data, using a protocol in which tuning, calibration, threshold selection and testing each use their own data. We draw four conclusions.
+
+First, careful feature coding does most of the work for a linear model. The scorecard improves on the raw-feature logistic regression by \res{gap_sc_raw} in test ROC-AUC with the same learner, largely by handling the 96/98 sentinel codes, the missing values and the skewed ratios. Second, the tree ensembles add \res{gap_word} gain in ranking on top of the scorecard: the best test ROC-AUC was \res{best_auc} (\res{best_auc_model}) against \res{auc_scorecard} for the scorecard, and Section~\ref{sec:res-sig} reports which differences are statistically significant. Third, \res{sent:concl_bayes} At $k=10$ the best model reduces expected cost by \res{bestsave_k10} relative to the best trivial policy. Fourth, \res{sent:concl_explain}
+
+\res{sent:concl_governance}

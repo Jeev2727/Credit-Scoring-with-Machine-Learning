@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Information value of the binned features (training split). Bins include the missing bin where present; strength labels follow Siddiqi~\cite{siddiqi}. $^\ast$IV above 0.5 is unusually high and calls for a check for leakage; see the text.}
+\label{tab:iv}
+\begin{tabular}{lrrllc}
+\toprule
+Feature & IV & Bins & Trend & Strength & Kept \\
+\midrule
+\texttt{util} & 1.163 & 8 & increasing & strong$^\ast$ & yes \\
+\texttt{late\_90} & 0.865 & 3 & increasing & strong$^\ast$ & yes \\
+\texttt{late\_30\_59} & 0.749 & 5 & increasing & strong$^\ast$ & yes \\
+\texttt{late\_60\_89} & 0.602 & 3 & increasing & strong$^\ast$ & yes \\
+\texttt{age} & 0.256 & 8 & decreasing & medium & yes \\
+\texttt{open\_lines} & 0.087 & 8 & none & weak & yes \\
+\texttt{income} & 0.076 & 9 & decreasing & weak & yes \\
+\texttt{debt\_ratio} & 0.072 & 8 & none & weak & yes \\
+\texttt{real\_estate} & 0.062 & 5 & none & weak & yes \\
+\texttt{dependents} & 0.040 & 6 & increasing & weak & yes \\
+\bottomrule
+\end{tabular}
+\end{table}

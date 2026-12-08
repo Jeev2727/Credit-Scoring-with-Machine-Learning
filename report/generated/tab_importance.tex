@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+
+\caption{Feature importance: range of scorecard points, and permutation importance (mean drop in test ROC-AUC) for every model on the same original features.}
+\label{tab:importance}
+\begin{tabular}{lrrrrr}
+\toprule
+Feature & Scorecard pts range & LR (raw features) & WoE scorecard & Random forest & Gradient boosting \\
+\midrule
+\texttt{util} & 61 & 0.0000 & 0.0797 & 0.0632 & 0.0748 \\
+\texttt{late\_90} & 49 & 0.0797 & 0.0259 & 0.0355 & 0.0320 \\
+\texttt{late\_30\_59} & 47 & 0.1181 & 0.0291 & 0.0329 & 0.0303 \\
+\texttt{late\_60\_89} & 35 & -0.0693 & 0.0107 & 0.0171 & 0.0139 \\
+\texttt{age} & 18 & 0.0685 & 0.0069 & 0.0097 & 0.0103 \\
+\texttt{debt\_ratio} & 23 & 0.0005 & 0.0084 & 0.0105 & 0.0048 \\
+\texttt{income} & 2 & 0.0090 & 0.0000 & 0.0081 & 0.0033 \\
+\texttt{open\_lines} & 3 & 0.0004 & 0.0000 & 0.0048 & 0.0060 \\
+\texttt{real\_estate} & 13 & 0.0024 & 0.0029 & 0.0032 & 0.0036 \\
+\texttt{dependents} & 11 & 0.0009 & 0.0003 & 0.0018 & 0.0005 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\small
+
+\caption{Stratified data splits and their roles.}
+\label{tab:splits}
+\begin{tabular}{lrrrr}
+\toprule
+Split & Rows & Share & Defaults & Default rate \\
+\midrule
+Training (tuning by 5-fold CV) & 89,999 & 60.0\% & 6,016 & 6.68\% \\
+Validation V1 (calibration) & 15,000 & 10.0\% & 1,002 & 6.68\% \\
+Validation V2 (threshold) & 15,000 & 10.0\% & 1,003 & 6.69\% \\
+Test (final evaluation only) & 30,000 & 20.0\% & 2,005 & 6.68\% \\
+\bottomrule
+\end{tabular}
+\end{table}

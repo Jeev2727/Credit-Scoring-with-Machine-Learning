@@ -1,0 +1,53 @@
+\section*{Appendix}
+\addcontentsline{toc}{section}{Appendix}
+\setcounter{subsection}{0}
+\makeatletter\renewcommand{\p@subsection}{}\makeatother
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thetable}{A\arabic{table}}\setcounter{table}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}\setcounter{figure}{0}
+
+\subsection{Complete Scorecard}
+Table~\ref{tab:points} lists every attribute of the final scorecard. A borrower's score is the sum of the points of the bins they fall into.
+\input{generated/tab_points}
+
+\subsection{Additional Exploratory Analysis and Feature Importance}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.56\linewidth]{figures/eda_correlation.pdf}
+\caption{Spearman rank correlations after the 96/98 codes are treated as missing.}
+\label{fig:eda-corr}
+\end{figure}
+\input{generated/tab_importance}
+
+\subsection{Hyper-parameter Search Details}
+Table~\ref{tab:cvtop} lists the five best candidates of every search, and Figure~\ref{fig:tuning} shows the CV log-loss of all random-search candidates.
+\input{generated/tab_cv_top}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/tuning_traces.pdf}
+\caption{CV log-loss of every random-search candidate (training split).}
+\label{fig:tuning}
+\end{figure}
+
+\FloatBarrier
+\subsection{Reason Codes}
+Table~\ref{tab:reasons} shows the reason codes the scorecard would report for the three lowest-scoring test applicants.
+\input{generated/tab_reasons}
+\FloatBarrier
+
+\subsection{Code for the Key Algorithms}
+The listings below are taken from the project's source modules. The full code, including the pipeline script and the Jupyter notebooks, is available from the authors.
+
+\begin{spacing}{1}
+\par\medskip\noindent\textbf{Listing 1: Logistic-regression objective, gradient and accelerated descent (\ft{logreg\_gd.py}).}\par\nopagebreak
+\lstinputlisting{generated/lst_gd.py}
+\par\medskip\noindent\textbf{Listing 2: Supervised monotone binning for one feature (\ft{src/woe.py}).}\par\nopagebreak
+\lstinputlisting{generated/lst_woe.py}
+\par\medskip\noindent\textbf{Listing 3: Bayes threshold, expected cost and empirical threshold search (\ft{src/evaluation.py}).}\par\nopagebreak
+\lstinputlisting{generated/lst_cost.py}
+\par\medskip\noindent\textbf{Listing 4: Fast DeLong test (\ft{src/evaluation.py}).}\par\nopagebreak
+\lstinputlisting{generated/lst_delong.py}
+\par\medskip\noindent\textbf{Listing 5: Calibrator selection on V1 (\ft{src/calibration.py}).}\par\nopagebreak
+\lstinputlisting{generated/lst_cal.py}
+\end{spacing}

@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{The ten input features (before cleaning). Late-payment maxima include the 96/98 codes.}
+\label{tab:features}
+\begin{tabular}{llrrrr}
+\toprule
+Feature & Description & Miss. (\%) & Median & 99th pct. & Max \\
+\midrule
+\texttt{util} & Revolving utilisation of unsecured lines (balance / limit) & 0.0 & 0.154 & 1.09 & 5.071e+04 \\
+\texttt{age} & Borrower age in years & 0.0 & 52 & 87 & 109 \\
+\texttt{late\_30\_59} & Times 30--59 days past due (not worse), last 2 years & 0.0 & 0 & 4 & 98 \\
+\texttt{debt\_ratio} & Monthly debt payments / monthly gross income & 0.0 & 0.367 & 4.98e+03 & 3.297e+05 \\
+\texttt{income} & Monthly income (USD) & 19.8 & 5.4e+03 & 2.5e+04 & 3.009e+06 \\
+\texttt{open\_lines} & Number of open credit lines and loans & 0.0 & 8 & 24 & 58 \\
+\texttt{late\_90} & Times 90+ days late & 0.0 & 0 & 3 & 98 \\
+\texttt{real\_estate} & Number of real-estate loans or lines & 0.0 & 1 & 4 & 54 \\
+\texttt{late\_60\_89} & Times 60--89 days past due (not worse), last 2 years & 0.0 & 0 & 2 & 98 \\
+\texttt{dependents} & Number of dependents (excluding self) & 2.6 & 0 & 4 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}

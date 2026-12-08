@@ -1,0 +1,130 @@
+\section{Results}\label{sec:results}
+
+The first three subsections use only the training split, through cross-validation. Sections~\ref{sec:res-disc}--\ref{sec:res-cost} report the untouched test split.
+
+\subsection{Cleaning Choices}\label{sec:res-cleaning}
+Table~\ref{tab:cleaning} compares the cleaning choices, fixing each model's other settings at their tuned values. \res{sent:cleaning} The tree pipelines use both the sentinel handler and the indicators. This also explains much of the raw-feature baseline's weakness, since a linear model on the raw counts treats ``98 late payments'' as a very large number.
+
+\input{generated/tab_cleaning}
+
+\subsection{Verification of the From-Scratch Logistic Regression}\label{sec:res-verify}
+Table~\ref{tab:verify} compares our solver with scikit-learn's L-BFGS solver on the same transformed training data. Across both models, the largest coefficient difference is \res{ver_coef_max} and the largest difference in any predicted probability is \res{ver_prob_max}; the objective values agree to within numerical precision. Figure~\ref{fig:verify}(a) shows why acceleration matters. On the nearly collinear raw features, Nesterov's method with restart reaches the tolerance in \res{ver_it_acc_raw} iterations, while plain gradient descent with the same step was still short of it after \res{ver_it_plain_raw}. On the better-conditioned WoE features the counts are \res{ver_it_acc_sc} and \res{ver_it_plain_sc}.
+
+\input{generated/tab_verify}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/lr_verification.pdf}
+\caption{(a) Optimality gap of our logistic regression on the raw-feature model. (b) Our coefficients against scikit-learn's.}
+\label{fig:verify}
+\end{figure}
+
+\subsection{The Scorecard}\label{sec:res-scorecard}
+Cross-validation selected $\lambda=\res{lam_sc}$ and a minimum bin share of $\rho=\res{minshare_sc}$. The strongest features by information value (Table~\ref{tab:iv}) are \res{iv_top}; the top feature has $\mathrm{IV}=\res{iv_top1_v}$. \res{sent:iv_high} In the final model \res{iv_dropped}, leaving \res{n_sc_feats} features. Figure~\ref{fig:woe} shows the learned WoE profiles for four features. They are monotone where a trend was imposed and free elsewhere, and the 96/98 codes fall into a strongly negative (risky) missing bin for every late-payment feature. The complete points table is in the Appendix (Table~\ref{tab:points}). Figure~\ref{fig:scoredist} shows the score distributions of good and bad borrowers. The score cut-offs equivalent to the V2 thresholds are \res{cut_k5}, \res{cut_k10} and \res{cut_k20} points for $k=5,10,20$. \res{sent:regb}
+
+\input{generated/tab_iv}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/woe_profiles.pdf}
+\caption{Learned WoE per bin (training split). Positive WoE = safer than average. ``missing'' bins hold missing values or the 96/98 codes.}
+\label{fig:woe}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/score_distribution.pdf}
+\caption{Scorecard points of repaid and delinquent test borrowers, with the score cut-offs equivalent to the V2 thresholds (applicants below a cut-off are declined).}
+\label{fig:scoredist}
+\end{figure}
+
+\subsection{Hyper-parameter Tuning}\label{sec:res-tuning}
+The selected values are listed in Table~\ref{tab:search}. The raw-feature logistic regression selected $\lambda=\res{lam_raw}$. Gradient boosting stopped early after \res{hgb_iters} iterations when refitted on the full training split. The five best candidates for every model, and the CV log-loss across the random-search candidates, are in the Appendix (Table~\ref{tab:cvtop}, Figure~\ref{fig:tuning}). \res{sent:tuning_spread}
+
+\subsection{Discrimination on the Test Split}\label{sec:res-disc}
+Table~\ref{tab:test} and Figure~\ref{fig:rocpr} summarise test performance. \res{sent:discrimination} The scorecard outperforms the raw-feature baseline by \res{gap_sc_raw} in ROC-AUC. The model is the same logistic regression in both cases, so this gap measures what WoE binning and the handling of sentinels contribute. The best PR-AUC, \res{best_ap}, is \res{ap_lift} times the no-skill value of \res{prev}.
+
+\input{generated/tab_test}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/roc_pr.pdf}
+\caption{ROC and precision-recall curves on the test split.}
+\label{fig:rocpr}
+\end{figure}
+
+\subsection{Statistical Significance}\label{sec:res-sig}
+Table~\ref{tab:significance} tests the differences. \res{sent:significance} \res{sent:sig_meaning} The DeLong 95\% interval for the scorecard's ROC-AUC is \res{auc_ci_scorecard} and for gradient boosting \res{auc_ci_hgb}.
+
+\input{generated/tab_significance}
+
+\subsection{Calibration}\label{sec:res-cal}
+Table~\ref{tab:calibration} shows the calibration selection on V1 and the test ECE before and after calibration. \res{sent:calibration} Selecting no recalibration is not surprising, because tuning on log-loss already pushes a model towards calibrated probabilities. Figure~\ref{fig:reliability} plots the test reliability diagrams. A curve on the diagonal means that a predicted PD of, say, 10\% corresponds to an observed default rate of 10\%.
+
+\input{generated/tab_calibration}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/reliability.pdf}
+\caption{Reliability diagrams on the test split (15 equal-mass bins), before and after the calibration chosen on V1.}
+\label{fig:reliability}
+\end{figure}
+
+\subsection{Cost-Sensitive Decisions}\label{sec:res-cost}
+Table~\ref{tab:costs} gives the expected test cost under the V2-chosen and the Bayes thresholds. \res{sent:triv} At $k=10$ the cheapest model is \res{bestcost_k10_model}, at \res{bestcost_k10} units per applicant, a normalised cost of \res{bestnorm_k10}, i.e. \res{bestsave_k10} below the best trivial policy. For comparison, the scorecard reaches \res{scnorm_k10} and the raw-feature baseline \res{rawnorm_k10}. At that operating point the scorecard declines \res{sc_decl_k10} of applicants and catches \res{sc_tpr_k10} of the defaulters. \res{sent:cost_gap}
+
+\input{generated/tab_costs}
+
+\paragraph{Bayes versus empirical thresholds.} On average the empirical V2 threshold differs from $1/(1+k)$ by \res{thr_absdiff}, and the two rules' test costs differ by \res{bayes_emp_meanabs} on average (at most \res{bayes_emp_max}). The data-free Bayes threshold is at least as good as the V2-optimised one in \res{bayes_wins} model--$k$ combinations. So once the probabilities are calibrated, the cost-optimal threshold can be taken from Eq.~(\ref{eq:bayes}) instead of being estimated. Figure~\ref{fig:cost}(a) shows the V2 cost curves around $t^*$, and Figure~\ref{fig:cost}(b) shows how the comparison changes as the cost ratio varies from 1 to 50.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/cost_curves.pdf}
+\caption{(a) Cost per applicant against threshold on V2 for $k=10$; triangles mark the chosen thresholds. (b) Normalised test cost (V2 thresholds) as the cost ratio varies; values below 1 beat both trivial policies.}
+\label{fig:cost}
+\end{figure}
+
+\subsection{Explainability}\label{sec:res-explain}
+Figure~\ref{fig:pi} (and Table~\ref{tab:importance} in the Appendix) reports permutation importance on the test split for all four models, alongside the scorecard's points ranges. The three most important features are \res{pi_top_hgb} for gradient boosting, \res{pi_top_rf} for the random forest and \res{pi_top_scorecard} for the scorecard; the largest points ranges in the scorecard belong to \res{sc_range_top}. \res{sent:agreement} \res{sent:raw_tau} \res{sent:raw_negpi}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/permutation_importance.pdf}
+\caption{Permutation importance (mean decrease in test ROC-AUC) on the ten original features.}
+\label{fig:pi}
+\end{figure}
+
+
+Figure~\ref{fig:pdp} overlays partial dependence for the six most important features. For the scorecard each curve is exactly its $\beta_j\woe_j$ step function. Where an ensemble's curve follows the steps, the scorecard has captured the relationship. Where it departs from them, the ensemble has learned a shape (or interaction effects averaged into the curve) that an additive binned model cannot represent. These are global explanations. For individual decisions the scorecard gives reason codes (Appendix, Table~\ref{tab:reasons}); the ensembles would need SHAP-type attributions~\cite{lundberg} for this, which we leave to future work.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/pdp_vs_scorecard.pdf}
+\caption{Partial dependence on the log-odds scale (test sample, centred at the training median of each feature). The scorecard's curve is its exact step function $\beta_j\woe_j(v)$.}
+\label{fig:pdp}
+\end{figure}
+
+\subsection{Class Imbalance: Reweighting versus Thresholding}\label{sec:res-imb}
+Table~\ref{tab:classweight} reports the ablation of Section~\ref{sec:method-imb}. Balanced class weights shift the probabilities as Eq.~(\ref{eq:priorshift}) predicts. \res{sent:cw} \res{sent:cw_verdict}
+
+\input{generated/tab_classweight}
+
+\subsection{Age and Fairness}\label{sec:res-age}
+Removing age changes the CV ROC-AUC by \res{age_dauc_sc} for the scorecard and \res{age_dauc_hgb} for gradient boosting (Table~\ref{tab:ageabl}). Table~\ref{tab:agebands} and Figure~\ref{fig:age} break down test outcomes by age band. The observed default rate is \res{age_young_dr} in the youngest band (\res{age_young_band}) and \res{age_old_dr} in the oldest (\res{age_old_band}). \res{sent:age_cal} At $k=10$ boosting declines \res{age_young_decl} of the youngest band and \res{age_old_decl} of the oldest. \res{sent:age_thr} Whether such differences in decline rates are acceptable is a policy question, which we return to in Section~\ref{sec:discussion}.
+
+\input{generated/tab_age_ablation}
+\input{generated/tab_age_bands}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/age_fairness.pdf}
+\caption{(a) Observed default rate and mean calibrated PD by age band. (b) Decline rate by age band at $k=10$ (test split).}
+\label{fig:age}
+\end{figure}
+
+\subsection{Failure Cases and Limitations}\label{sec:res-fail}
+Table~\ref{tab:failure} profiles the decisions of \res{fail_model} at $k=10$. It misses \res{fn_n} defaulters, \res{fn_share} of all defaulters in the test split, whose mean PD is only \res{fn_pd}. Only \res{fn_anylate} of the missed defaulters had any recorded late payment, against \res{tp_anylate} of those caught; their median utilisation is \res{fn_util} against \res{tp_util}. \res{sent:failure}
+
+\input{generated/tab_failure}
+
+The remaining limitations come from the data. The file has no application dates, so we cannot test for temporal drift, the main risk to a deployed scorecard. The costs are stylised: real losses depend on exposure, recovery and margin, none of which is recorded. The labels exist only for borrowers who were granted credit, so the models have never seen the outcomes of rejected applicants (the reject-inference problem~\cite{hand}). Finally, age is the only protected attribute we can examine.

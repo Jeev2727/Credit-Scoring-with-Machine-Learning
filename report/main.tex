@@ -1,0 +1,123 @@
+% =====================================================================
+%  EECE-5644 Term Project Report - Group 15
+%  Build: run `python run_pipeline.py` (writes generated/ and figures/),
+%  or `latexmk -pdf main.tex` here once those folders exist.
+%  Every number in the text comes from generated/results.tex via \res{key}.
+% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}            % Times
+\usepackage{courier}             % fixed-width font for listings
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,array}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{listings,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[section]{placeins}
+\usepackage{enumitem}
+\usepackage{longtable}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- results
+\input{generated/results.tex}
+\newcommand{\res}[1]{\ifcsname res:#1\endcsname\csname res:#1\endcsname\else\textbf{\textcolor{red}{??#1??}}\fi}
+\ifsynthetic
+  \usepackage{draftwatermark}
+  \SetWatermarkText{SYNTHETIC SMOKE TEST -- NOT REAL RESULTS}
+  \SetWatermarkScale{0.33}
+  \SetWatermarkColor[gray]{0.86}
+\fi
+
+% ---------------------------------------------------------- numbering style
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection}}
+\makeatletter
+\renewcommand{\p@subsection}{\thesection-}
+\renewcommand{\p@subsubsection}{\thesection-\thesubsection}
+\makeatother
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\itshape}{\thesubsubsection)}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{2pt}
+\titlespacing*{\subsubsection}{0pt}{5pt}{1pt}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.08}
+
+% ---------------------------------------------------------- footer
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% ---------------------------------------------------------- listings
+\lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true,
+        frame=single, breaklines=true, numbers=left, numberstyle=\tiny, xleftmargin=1.5em,
+        language=Python, showstringspaces=false, commentstyle=\color{gray}}
+
+% ---------------------------------------------------------- shorthands
+\newcommand{\ft}[1]{\texttt{#1}}
+\newcommand{\R}{\mathbb{R}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\woe}{\mathrm{WoE}}
+
+\begin{document}
+
+% =================================================================== TITLE
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{spacing}{1.2}
+\centering
+\vspace*{0.6in}
+{\large EECE-5644 Machine Learning and Pattern Recognition 2026-FALL\par}
+\vspace{1.6in}
+{\LARGE\bfseries Credit Scoring with Machine Learning:\\[4pt]
+Accurate, Calibrated, and Explainable Default Prediction\par}
+\vspace{0.5in}
+{\large Project Group-15\par}
+\vspace{0.3in}
+{\large Gagana Chakrabhavi Venkatappa\par}
+{\normalsize\ttfamily chakrabhavivenkata.g@northeastern.edu\par}
+\vspace{6pt}
+{\large Jeevan Mandala\par}
+{\normalsize\ttfamily mandala.je@northeastern.edu\par}
+\vspace{0.5in}
+{\large December 12, 2026\par}
+\vfill
+{\large Department of Electrical and Computer Engineering\par}
+{\large Northeastern University\par}
+\vspace*{0.4in}
+\end{spacing}
+\end{titlepage}
+
+% ================================================================ ABSTRACT
+\setcounter{page}{1}
+\section*{Abstract}
+\input{sections/00_abstract}
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_data}
+\input{sections/03_methodology}
+\input{sections/04_results}
+\input{sections/05_discussion}
+\input{sections/06_conclusions}
+\input{sections/07_contribution}
+
+\input{sections/08_references}
+
+\clearpage
+\input{sections/09_appendix}
+
+\end{document}

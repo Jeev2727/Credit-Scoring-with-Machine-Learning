@@ -1,0 +1,151 @@
+\section{Methodology}\label{sec:method}
+
+Figure~\ref{fig:pipeline} gives an overview of the protocol. The subsections below formulate the decision problem, describe the four models, and explain how each data split is used.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize, node distance=4mm and 5mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt, fill=#1},
+  box/.default=white, ar/.style={-{Stealth[length=2mm]}, thick}]
+\node[box=gray!12] (raw) {Raw data\\\res{nrows} rows};
+\node[box=gray!12, right=of raw] (clean) {Audit \& clean\\(age $<$ 18 removed)};
+\node[box=gray!12, right=of clean] (split) {Stratified split\\60 / 10 / 10 / 20};
+\node[box=blue!8, below left=9mm and -4mm of split] (train) {\textbf{Training 60\%}\\5-fold CV tuning\\(preprocessing in folds)};
+\node[box=orange!12, right=of train] (v1) {\textbf{V1 10\%}\\calibrator\\selection \& fit};
+\node[box=orange!12, right=of v1] (v2) {\textbf{V2 10\%}\\threshold $t$\\per $k$};
+\node[box=red!8, right=of v2] (test) {\textbf{Test 20\%}\\used once};
+\node[box=blue!8, below=of train] (models) {Four fitted pipelines\\LR raw, scorecard, RF, GB};
+\node[box=red!8, below=of test, align=left] (eval) {ROC-AUC, PR-AUC, Brier, ECE\\cost at $k$=5, 10, 20\\bootstrap CIs, DeLong\\explanations, age analysis};
+\draw[ar] (raw) -- (clean); \draw[ar] (clean) -- (split);
+\draw[ar] (split.south) -- ++(0,-3mm) -| (train.north);
+\draw[ar] (split.south) -- ++(0,-3mm) -| (v1.north);
+\draw[ar] (split.south) -- ++(0,-3mm) -| (v2.north);
+\draw[ar] (split.south) -- ++(0,-3mm) -| (test.north);
+\draw[ar] (train) -- (models);
+\draw[ar] (models.east) -| ([xshift=-3mm]v1.south);
+\draw[ar] (v1) -- (v2); \draw[ar] (v2) -- (test); \draw[ar] (test) -- (eval);
+\end{tikzpicture}
+\caption{Experimental protocol. Each split has exactly one role; the test split influences no modelling decision.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Problem Formulation and the Bayes-Optimal Decision}\label{sec:method-bayes}
+Let $\mathbf{x}\in\R^{10}$ be a borrower's features and $y\in\{0,1\}$ the label ($y=1$: serious delinquency). A model outputs a score $s(\mathbf{x})$ and, after calibration, an estimate $\hat\eta(\mathbf{x})$ of $\eta(\mathbf{x})=P(y=1\mid\mathbf{x})$. The lender declines ($\hat y=1$) or approves ($\hat y=0$). As in our proposal, declining a borrower who would have repaid costs 1 unit and approving a borrower who defaults costs $k$ units; correct decisions cost nothing. The data contains no loan amounts or margins, so $k$ is an illustrative assumption and we report $k\in\{5,10,20\}$ together with a sweep over $k\in[1,50]$. The conditional risks of the two actions are
+\begin{equation}
+R(\text{approve}\mid\mathbf{x}) = k\,\eta(\mathbf{x}),\qquad R(\text{decline}\mid\mathbf{x}) = 1-\eta(\mathbf{x}),
+\end{equation}
+so the Bayes-optimal rule~\cite{elkan,bishop} declines exactly when $k\eta(\mathbf{x})>1-\eta(\mathbf{x})$:
+\begin{equation}\label{eq:bayes}
+\hat y(\mathbf{x}) = \mathbb{1}\!\left[\eta(\mathbf{x}) > t^*\right],\qquad t^* = \frac{1}{1+k}.
+\end{equation}
+For $k=5,10,20$ this gives $t^*=0.167,\,0.091,\,0.048$. The rule is only optimal if $\hat\eta$ is a calibrated probability, which is why calibration (Section~\ref{sec:method-cal}) comes before thresholding. We also choose a threshold empirically on V2 (Section~\ref{sec:method-thr}) and compare the two. The expected cost per applicant on a set of $n$ borrowers is
+\begin{equation}\label{eq:cost}
+\widehat{\mathcal{C}}(t) = \frac{1}{n}\Big[\#\{\hat\eta_i\ge t,\ y_i=0\} + k\,\#\{\hat\eta_i< t,\ y_i=1\}\Big].
+\end{equation}
+With prevalence $\pi$, the trivial policies cost $k\pi$ (approve everyone) and $1-\pi$ (decline everyone). We report costs both in units and normalised by the cheaper trivial policy, so a normalised cost below 1 means the model beats the best rule that uses no data.
+
+\subsection{Logistic Regression Trained by Gradient Descent}\label{sec:method-lr}
+Both logistic models use our own implementation. With design rows $\mathbf{a}_i=[\mathbf{x}_i^\top,1]^\top$, parameters $\boldsymbol\theta=[\mathbf{w}^\top,b]^\top$, optional sample weights $s_i$ with $S=\sum_i s_i$, and margins $m_i=\boldsymbol\theta^\top\mathbf{a}_i$, we minimise the weighted, L2-regularised negative log-likelihood (the intercept is not penalised):
+\begin{equation}\label{eq:lrloss}
+J(\boldsymbol\theta)=\frac{1}{S}\sum_{i=1}^n s_i\Big[\log\!\big(1+e^{m_i}\big)-y_i m_i\Big]+\frac{\lambda}{2}\|\mathbf{w}\|_2^2,
+\qquad
+\nabla J=\frac{1}{S}\mathbf{A}^\top\!\big[\mathbf{s}\odot(\sigma(\mathbf{A}\boldsymbol\theta)-\mathbf{y})\big]+\lambda\begin{bmatrix}\mathbf{w}\\0\end{bmatrix}.
+\end{equation}
+The Hessian is $\frac{1}{S}\mathbf{A}^\top\mathrm{diag}(s_ip_i(1-p_i))\mathbf{A}+\lambda\mathbf{R}$, and $p(1-p)\le\tfrac14$, so $\nabla J$ is Lipschitz with
+\begin{equation}
+L = \tfrac14\,\lambda_{\max}\!\big(\mathbf{A}^\top\mathrm{diag}(\mathbf{s})\mathbf{A}/S\big)+\lambda .
+\end{equation}
+We compute $L$ exactly (an $11\times 11$ eigenproblem) and use the fixed step $1/L$, which guarantees descent without line search. $J$ is $\mu$-strongly convex with $\mu\ge\lambda$ in $\mathbf{w}$. Plain gradient descent then contracts the error by a factor of about $(1-\mu/L)$ per iteration, which is slow here: the three late-payment counts are nearly collinear (Section~\ref{sec:quality}), so $L/\mu$ is large. We therefore use Nesterov's accelerated gradient~\cite{nesterov}, whose rate improves to $(1-\sqrt{\mu/L})$, with the adaptive restart of O'Donoghue and Cand\`es~\cite{odonoghue}, which resets the momentum whenever it points uphill (Algorithm~\ref{alg:gd}). Training stops when $\|\nabla J\|_\infty<10^{-7}$. Our objective equals scikit-learn's \ft{LogisticRegression} objective divided by $\lambda S$ when $C=1/(\lambda S)$. We use this identity to check our implementation in Section~\ref{sec:res-verify}.
+
+\begin{algorithm}[htbp]
+\caption{Accelerated gradient descent for L2 logistic regression}\label{alg:gd}
+\SetKwInOut{Input}{Input}\SetKwInOut{Output}{Output}
+\Input{$\mathbf{A}\in\R^{n\times(d+1)}$, labels $\mathbf{y}$, weights $\mathbf{s}$, penalty $\lambda$, tolerance $\varepsilon$}
+\Output{$\boldsymbol\theta=[\mathbf{w};b]$}
+$L\leftarrow \tfrac14\lambda_{\max}(\mathbf{A}^\top\mathrm{diag}(\mathbf{s})\mathbf{A}/S)+\lambda$;\quad $\boldsymbol\theta\leftarrow\mathbf{0}$;\quad $\mathbf{z}\leftarrow\boldsymbol\theta$;\quad $\tau\leftarrow 1$\;
+\For{$t=1,2,\dots$}{
+  $\mathbf{g}\leftarrow\nabla J(\mathbf{z})$ \tcp*{Eq.~(\ref{eq:lrloss})}
+  \lIf{$\|\mathbf{g}\|_\infty<\varepsilon$}{\Return $\mathbf{z}$}
+  $\boldsymbol\theta^{+}\leftarrow\mathbf{z}-\mathbf{g}/L$;\quad $\tau^{+}\leftarrow\big(1+\sqrt{1+4\tau^2}\big)/2$\;
+  \eIf(\tcp*[f]{momentum points uphill: restart}){$\mathbf{g}^\top(\boldsymbol\theta^{+}-\boldsymbol\theta)>0$}{
+    $\tau^{+}\leftarrow 1$;\quad $\mathbf{z}\leftarrow\boldsymbol\theta^{+}$\;
+  }{
+    $\mathbf{z}\leftarrow\boldsymbol\theta^{+}+\frac{\tau-1}{\tau^{+}}(\boldsymbol\theta^{+}-\boldsymbol\theta)$\;
+  }
+  $\boldsymbol\theta\leftarrow\boldsymbol\theta^{+}$;\quad $\tau\leftarrow\tau^{+}$\;
+}
+\end{algorithm}
+
+\paragraph{Raw-feature baseline.} The proposal review asked for a baseline without feature engineering, so we also fit a plain logistic regression on the ten features after median imputation and standardisation, with no binning, no sentinel handling and no transformations. Since the learner is the same, comparing this model with the scorecard shows how much the WoE coding contributes.
+
+\subsection{Weight-of-Evidence Scorecard}\label{sec:method-woe}
+For feature $j$ split into bins $i=1,\dots,K_j$ (including a separate bin for missing values), let $g_{ji}$ and $b_{ji}$ be the numbers of goods ($y=0$) and bads ($y=1$) in bin $i$, and let $G,B$ be the totals. With additive smoothing $a=0.5$ (which keeps small bins, such as the 96/98 bin, finite), the weight of evidence and the information value are~\cite{siddiqi}
+\begin{equation}
+\woe_{ji}=\ln\frac{(g_{ji}+a)/(G+aK_j)}{(b_{ji}+a)/(B+aK_j)},\qquad
+\mathrm{IV}_j=\sum_{i=1}^{K_j}\left(\tfrac{g_{ji}+a}{G+aK_j}-\tfrac{b_{ji}+a}{B+aK_j}\right)\woe_{ji}.
+\end{equation}
+A positive WoE means the bin is safer than average. Bins are found by Algorithm~\ref{alg:woe}. The trend direction is taken from the sign of the Spearman correlation with the label; monotonicity is not enforced for \ft{open\_lines}, \ft{real\_estate} and \ft{debt\_ratio}, whose risk profiles are U-shaped or irregular (Figure~\ref{fig:eda-profiles}). Features with $\mathrm{IV}<0.02$ (``unpredictive''~\cite{siddiqi}) are dropped. Each feature is then replaced by the WoE of its bin, and the logistic regression of Section~\ref{sec:method-lr} is fitted to these values:
+\begin{equation}
+\mathrm{logit}\,P(y=1\mid\mathbf{x})=\beta_0+\sum_{j}\beta_j\,\woe_j(x_j).
+\end{equation}
+
+\begin{algorithm}[htbp]
+\caption{Supervised monotone WoE binning for one feature}\label{alg:woe}
+\SetKwInOut{Input}{Input}\SetKwInOut{Output}{Output}
+\Input{training values $x$, labels $y$, initial bins $q=20$, minimum bin share $\rho$, maximum bins $K_{\max}=8$, trend mode}
+\Output{bin edges and WoE per bin (plus a missing bin)}
+Put missing values (and 96/98 codes) in their own bin\;
+Fine-class the non-missing values: one bin per value if there are $\le q$ distinct values, else $q$ quantile bins\;
+\If{trend mode is monotone}{
+  direction $\leftarrow\mathrm{sign}\big(\mathrm{Spearman}(x,y)\big)$\;
+  \While{some adjacent pair of bins violates the direction in event rate}{merge the first violating pair}
+}
+\While{a bin holds $<\rho$ of the rows, or has no goods or no bads}{merge the smallest such bin with the adjacent bin closest in event rate}
+\While{number of bins $>K_{\max}$}{merge the adjacent pair with the smallest event-rate difference}
+Compute smoothed WoE and IV for every bin, including the missing bin\;
+\end{algorithm}
+
+\paragraph{Points.} The model is turned into a points table with the usual scaling~\cite{siddiqi}: a score of $S_0=600$ corresponds to good:bad odds of $50{:}1$, and every PDO $=20$ points doubles the odds. With factor $F=\mathrm{PDO}/\ln 2$ and offset $O=S_0-F\ln 50$,
+\begin{equation}
+\text{Score}(\mathbf{x}) = O + F\ln\frac{1-\eta}{\eta} = \sum_{j=1}^{m}\underbrace{\Big[-F\beta_j\,\woe_j(x_j)+\frac{O-F\beta_0}{m}\Big]}_{\text{points for feature } j}.
+\end{equation}
+A higher score means lower risk. An applicant's \emph{reason codes} are the features whose points fall furthest below the best points available for that feature, which is how adverse-action reasons are produced in practice~\cite{regb}.
+
+\subsection{Random Forest}\label{sec:method-rf}
+A random forest~\cite{breiman} averages $T$ CART trees grown on bootstrap samples, each split choosing among a random subset of features by Gini impurity. The predicted probability is the average, over trees, of the default proportion in the leaf the borrower falls into. Bagging lowers variance, and feature subsampling decorrelates the trees. We tune the feature fraction, the minimum leaf size, the maximum depth and the bootstrap sample fraction (Table~\ref{tab:search}). Forest probabilities are known to be pulled away from 0 and 1~\cite{niculescu}, so calibration matters more for this model.
+
+\subsection{Gradient Boosting}\label{sec:method-gb}
+Gradient boosting~\cite{friedman} builds an additive model $F_M(\mathbf{x})=\sum_{m=1}^M\nu f_m(\mathbf{x})$ on the log-odds scale, each regression tree $f_m$ fitting the gradient of the logistic loss at the current model. We use scikit-learn's histogram gradient boosting (\ft{HistGradient\allowbreak BoostingClassifier}), an implementation in the style of LightGBM~\cite{ke}. Features are bucketed into at most 255 bins, trees grow leaf-wise, and with gradients $g_i=p_i-y_i$ and Hessians $h_i=p_i(1-p_i)$ the value of leaf $\ell$ is the regularised Newton step
+\begin{equation}
+w_\ell=-\frac{\sum_{i\in\ell}g_i}{\sum_{i\in\ell}h_i+\lambda_2}.
+\end{equation}
+The number of trees is not tuned directly. Up to 1000 iterations are allowed, and training stops when the loss on an internal 10\% hold-out (taken from whatever data the model is being fitted on) has not improved for 30 iterations. We tune the learning rate $\nu$, the number of leaves, the minimum leaf size, $\lambda_2$, the feature fraction and the maximum depth. The proposal review asked us to fix the boosting library and the tuning plan; this choice also keeps scikit-learn as our only modelling library.
+
+\subsection{Handling Class Imbalance}\label{sec:method-imb}
+The proposal review asked how we would deal with class imbalance. We handle it in the evaluation and in the decision rule, and we do not reweight the training data. The splits are stratified; models are tuned on log-loss, a proper scoring rule whose minimiser is the true $\eta$; ranking is judged by PR-AUC as well as ROC-AUC, because PR-AUC is more informative when positives are rare~\cite{saito}; and decisions use the cost-derived threshold of Eq.~(\ref{eq:bayes}). The reason for not reweighting is that weighted maximum likelihood with class weights $w_1,w_0$ estimates a shifted posterior,
+\begin{equation}\label{eq:priorshift}
+\mathrm{logit}\,\eta_w(\mathbf{x})=\mathrm{logit}\,\eta(\mathbf{x})+\ln\frac{w_1}{w_0},
+\end{equation}
+which with ``balanced'' weights ($w_1/w_0=(1-\pi)/\pi\approx 14$) multiplies every predicted odds ratio by about 14 and breaks Eq.~(\ref{eq:bayes}). The threshold can express the same cost trade-off exactly. We test this with an ablation that trains each model with and without balanced weights (Section~\ref{sec:res-imb}).
+
+\subsection{Hyper-parameter Selection}\label{sec:method-tune}
+All hyper-parameters are chosen by stratified 5-fold cross-validation inside the training split, and the winning configuration is refit on the whole training split. Because preprocessing lives inside the pipeline, imputation medians, sentinel flags and WoE bins are re-learned in every fold. The two logistic models use grid search; the ensembles use random search~\cite{bergstra}, which covers high-dimensional spaces more efficiently than a grid. The refit criterion is the mean CV log-loss, and ROC-AUC, PR-AUC and Brier score are recorded for every candidate (Appendix, Table~\ref{tab:cvtop}). Table~\ref{tab:search} lists the search spaces and the selected values.
+
+\input{generated/tab_search}
+
+\subsection{Probability Calibration}\label{sec:method-cal}
+Each fitted model's scores on V1 are used to choose and fit a calibration map $\phi$ with $\hat\eta=\phi(s)$. There are three candidates: no recalibration; Platt scaling~\cite{platt}, a two-parameter logistic regression on $\mathrm{logit}(s)$; and isotonic regression~\cite{zadrozny}, the best non-decreasing step function fitted by pool-adjacent-violators. The method is chosen by 5-fold CV log-loss \emph{within V1} and then refit on all of V1. V1 holds only about \res{pos_v1} defaults, and isotonic regression can overfit with that little data; log-loss, unlike the Brier score, heavily penalises the resulting over-confident probabilities near 0 and 1. Calibration is monotone, so it cannot improve ranking; ROC-AUC, PR-AUC and KS are therefore computed on each model's own scores, and probability metrics and costs on the calibrated outputs.
+
+\subsection{Decision-Threshold Selection}\label{sec:method-thr}
+For each model and each $k$ we compare two thresholds: the Bayes threshold $t^*=1/(1+k)$, which uses no data, and the empirical threshold $\hat t_k=\argmin_t \widehat{\mathcal{C}}_{V2}(t)$, which minimises Eq.~(\ref{eq:cost}) over 400 quantile candidates of the calibrated V2 probabilities. Both are then frozen and applied to the test split. If the calibration is good, the two thresholds should be close and should give similar test costs.
+
+\subsection{Evaluation Metrics and Statistical Testing}\label{sec:method-eval}
+On the test split we report the following. ROC-AUC is the probability that a random defaulter is scored above a random non-defaulter. PR-AUC is computed as the average precision $\sum_n(R_n-R_{n-1})P_n$; its no-skill value equals the prevalence. The Brier score is $\frac1n\sum_i(\hat\eta_i-y_i)^2$~\cite{brier}, and we also report the log-loss. The expected calibration error, $\mathrm{ECE}=\sum_b\frac{n_b}{n}|\bar y_b-\bar{\hat\eta}_b|$~\cite{guo}, is computed over 15 equal-mass bins, because almost all predicted PDs are below 0.2. The Kolmogorov--Smirnov statistic, $\mathrm{KS}=\max_t(\mathrm{TPR}-\mathrm{FPR})$, is the traditional scorecard measure. Finally, we report the expected cost (Eq.~\ref{eq:cost}).
+
+\paragraph{Uncertainty.} We quantify uncertainty with a non-parametric bootstrap~\cite{efron}, as suggested in the proposal review. Test applicants are resampled with replacement $B$ times, every metric is recomputed with the thresholds held fixed, and we report 95\% percentile intervals. Model differences are bootstrapped \emph{paired}, on the same resamples, which removes the variation shared by the two models. For ROC-AUC we additionally apply DeLong's test for correlated ROC curves~\cite{delong}, using the fast algorithm of Sun and Xu~\cite{sunxu}: with structural components $V_{10},V_{01}$ estimated from the mid-ranks of each model's scores, $z=(\hat A_1-\hat A_2)/\sqrt{\widehat{\mathrm{Var}}(\hat A_1-\hat A_2)}$ is compared with a standard normal.
+
+\subsection{Explainability}\label{sec:method-xai}
+The proposal review noted that our planned methods did not fully support the word ``explainable'' in the title. We therefore explain every model in two ways, both computed on the ten original features so that the scorecard and the ensembles can be compared directly. The first is permutation importance~\cite{breiman,fisher}: the drop in test ROC-AUC when one feature is randomly shuffled, averaged over $R$ shuffles, $I_j=\mathrm{AUC}(\mathbf{X})-\frac1R\sum_r\mathrm{AUC}(\mathbf{X}^{(\pi_r,j)})$. The second is partial dependence~\cite{friedman} on the log-odds scale, $\mathrm{PD}_j(v)=\frac1n\sum_i\mathrm{logit}\,\hat\eta(v,\mathbf{x}_{i,-j})$, centred at the median of $x_j$. For the scorecard, $\mathrm{PD}_j(v)=\beta_j\woe_j(v)+\text{const}$ exactly. Plotting the ensembles' curves on top of the scorecard's step functions shows where the ensembles learn something the scorecard cannot represent. The scorecard's own importance measure is the range of points a feature can award. We measure the agreement between importance rankings with Kendall's $\tau$.
+
+\subsection{Age and Fairness}\label{sec:method-fair}
+Age is the only feature in the data that describes a legally protected characteristic. Regulation~B permits age to be used in an ``empirically derived, demonstrably and statistically sound'' credit scoring system, provided that applicants aged 62 or older are not assigned a negative factor or value~\cite{regb}. We therefore (i) measure how much predictive power age adds, by refitting the scorecard and the boosting model without it under the same cross-validation, (ii) report observed default rates, mean calibrated PDs and decline rates by age band on the test split, and (iii) inspect the scorecard's age points for the Regulation~B condition.

@@ -1,0 +1,65 @@
+\section{Data Description}\label{sec:data}
+
+\subsection{Source and Characteristics}\label{sec:data-source}
+We use the training file (\ft{cs-training.csv}) of the Kaggle competition \emph{Give Me Some Credit}~\cite{kaggle}, which contains \res{nrows} real consumer borrowers, ten numeric features and a binary label \ft{SeriousDlqin2yrs}: whether the borrower became 90 or more days past due within the following two years. \res{npos} borrowers (\res{prev}) are positive. The competition's test file has no labels, so all evaluation uses our own split of the training file. Table~\ref{tab:features} lists the features with the short names used throughout. The file has no dates, no loan amounts and no borrower identifiers.
+
+\input{generated/tab_features}
+
+\subsection{Exploratory Data Analysis}\label{sec:eda}
+Figure~\ref{fig:eda-dist} shows the class-conditional distributions. Utilisation, debt ratio and income are extremely right-skewed and are shown on a $\log_{10}(1+x)$ scale; the three late-payment counts are zero for most borrowers. Figure~\ref{fig:eda-profiles} shows the default rate across deciles (continuous features) or values (counts). Each additional late payment raises the default rate steeply, risk rises with utilisation and falls with age and income, and the number of open credit lines and of real-estate loans show weaker, non-monotone patterns. These shapes motivated the monotone binning constraints in Section~\ref{sec:method-woe}. The Spearman correlations (Appendix, Figure~\ref{fig:eda-corr}) are modest except among the three late-payment counts, which measure the same behaviour at different severities.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/eda_distributions.pdf}
+\caption{Class-conditional feature distributions (densities; 96/98 codes and missing values excluded; counts truncated at their 99.5th percentile).}
+\label{fig:eda-dist}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/eda_risk_profiles.pdf}
+\caption{Univariate risk profiles: default rate per decile (labels are the upper decile edges) or per count value (``6+'' pools larger counts). Orange squares: missing values. Dotted line: overall default rate.}
+\label{fig:eda-profiles}
+\end{figure}
+
+
+\subsection{Data-Quality Issues}\label{sec:quality}
+Figure~\ref{fig:eda-quality} summarises the four problems we found and how each relates to the label.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/eda_quality.pdf}
+\caption{(a) Class balance. (b) Share of missing values. (c) Default rate when income is missing or present, and for rows carrying the 96/98 codes.}
+\label{fig:eda-quality}
+\end{figure}
+
+\paragraph{Missing values.} Monthly income is missing for \res{miss_income_n} borrowers (\res{miss_income}) and the number of dependents for \res{miss_dep_n} (\res{miss_dep}); \res{dep_and_inc} of the latter also lack income, so the two gaps are not independent. The default rate is \res{dr_inc_miss} when income is missing and \res{dr_inc_pres} when it is present, so whether income is missing could itself be informative. We therefore compare median imputation with and without a ``was missing'' indicator (Section~\ref{sec:res-cleaning}).
+
+\paragraph{Sentinel codes 96 and 98.} Apart from two special values, no late-payment count exceeds \res{max_late}. However, \res{sent_rows} rows carry the value 96 (\res{sent_96} rows) or 98 (\res{sent_98} rows), and \res{sent_all3_txt} all three late-payment columns carry the code at once. These cannot be real counts of late payments; they are most likely codes for ``unknown'' or ``not reported''. As planned in the proposal, we first measured how often they occur and their default rate. The default rate among these rows is \res{sent_dr}, many times the base rate, so we cannot just drop them. The codes also distort linear statistics: the Pearson correlation between \ft{late\_30\_59} and \ft{late\_90} is \res{rho_raw} with the codes and \res{rho_clean} without them. We therefore replace the codes by ``unknown'' (NaN) and add a binary indicator \ft{late\_sentinel}; the scorecard instead routes them into each late-payment feature's missing bin.
+
+\paragraph{Extreme ratios.} Utilisation exceeds 1 for \res{util_gt1} borrowers and 10 for \res{util_gt10}, with a maximum of \res{util_max}. Debt ratio exceeds 10 for \res{debt_gt10} borrowers, and \res{debt_gt10_incmiss} of those have missing income. For these borrowers the ``ratio'' behaves like a dollar amount of monthly debt, as if it had been divided by a placeholder income of one. The maximum debt ratio is \res{debt_max}. We keep these values, because binning and tree splits are invariant to monotone transformations and insensitive to outliers. The raw-feature baseline is deliberately left exposed to them.
+
+\paragraph{Impossible records and duplicates.} \res{age_removed_txt} removed, leaving \res{n_clean} borrowers. No other rows were deleted. The file contains \res{dups} exact duplicate rows. With no borrower identifier we cannot distinguish a repeated record from two borrowers with identical profiles, so we keep them.
+
+\subsection{Preprocessing and Data Splits}\label{sec:splits}
+The cleaned data is split once, stratified by the label, into four disjoint parts (Table~\ref{tab:splits}). Each part is used for one purpose only, so hyper-parameter tuning, calibration and threshold selection never share data, as the proposal review asked.
+
+\input{generated/tab_splits}
+
+Every learned preprocessing step is part of a scikit-learn \ft{Pipeline}, so it is refit inside every cross-validation fold and only ever sees training data. The steps are: the sentinel handler; median imputation, where the medians and the set of indicator columns are learned on the training fold; standardisation for the logistic models; and WoE binning, where the bin edges and WoE values are learned on the training fold. Table~\ref{tab:pipelines} lists the steps each model uses. All four pipelines take the same ten original columns as input, so the explanations in Section~\ref{sec:res-explain} can be compared across models.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Preprocessing inside each model pipeline (all steps fit on training folds only).}
+\label{tab:pipelines}
+\begin{tabular}{p{2.6cm}p{8.2cm}p{4.2cm}}
+\toprule
+Model & Preprocessing & Learner \\
+\midrule
+LR (raw features) & median imputation, standardisation (96/98 left as numbers) & our GD logistic regression \\
+WoE scorecard & 96/98 $\to$ NaN; supervised WoE binning (missing = own bin); keep IV $\ge$ 0.02 & our GD logistic regression \\
+Random forest & 96/98 $\to$ NaN + flag; median imputation + missing flags & scikit-learn random forest \\
+Gradient boosting & 96/98 $\to$ NaN + flag; median imputation + missing flags & scikit-learn histogram GB \\
+\bottomrule
+\end{tabular}
+\end{table}
