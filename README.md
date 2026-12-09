@@ -8,7 +8,7 @@ scorecard, a random forest and gradient boosting on ranking, calibration and exp
 
 ## Quick start
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt        # or, for the exact versions used in the report: uv sync  (uv.lock)
 # 1. put Kaggle's cs-training.csv in data/   (see data/README.md)
 # 2. run everything: data -> tune -> verify -> calibrate -> evaluate -> explain -> ablate -> report
 python run_pipeline.py

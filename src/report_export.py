@@ -190,7 +190,8 @@ def export_profiles():
     lead = "A simple rule applied to the training partition alone (Appendix, Table~\\ref{tab:profiles}) "
     if set(rule) == set(model):
         put("sent:eda_rule", lead + f"exempts exactly {_join([tt(x) for x in model])} from monotone binning, as our "
-            "scorecard does; our first exploratory pass used the whole file and led to the same choices.")
+            "scorecard does. A preliminary exploratory pass on the whole file, test labels included, had led to "
+            "the same choices.")
     else:
         put("sent:eda_rule", lead + f"selects {_join([tt(x) for x in rule]) or 'no feature'}, whereas our "
             f"scorecard exempts {_join([tt(x) for x in model]) or 'no feature'}, a choice first made from a "

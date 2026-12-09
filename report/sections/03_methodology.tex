@@ -25,7 +25,7 @@ Figure~\ref{fig:pipeline} gives an overview of the protocol. The subsections bel
 \draw[ar] (models.east) -| ([xshift=-3mm]v1.south);
 \draw[ar] (v1) -- (v2); \draw[ar] (v2) -- (test); \draw[ar] (test) -- (eval);
 \end{tikzpicture}
-\caption{Experimental protocol. Each split has exactly one role; the test split influences no modelling decision.}
+\caption{Experimental protocol. Each split has exactly one role, and no fitted step or tuning decision uses the test split; the choices suggested by a preliminary whole-file exploration were re-verified on the training split (Section~\ref{sec:eda}).}
 \label{fig:pipeline}
 \end{figure}
 
@@ -38,7 +38,7 @@ so declining has the lower risk exactly when $k\eta(\mathbf{x})>1-\eta(\mathbf{x
 \begin{equation}\label{eq:bayes}
 \hat y(\mathbf{x}) = \mathbb{1}\!\left[\eta(\mathbf{x}) \ge t^*\right],\qquad t^* = \frac{1}{1+k}.
 \end{equation}
-For $k=5,10,20$ this gives $t^*=0.167,\,0.091,\,0.048$. Plugging in $\hat\eta$ is optimal only if $\hat\eta(\mathbf{x})=\eta(\mathbf{x})$ for each borrower. Calibration is necessary for this but not sufficient, since a model can be calibrated on aggregate and still separate borrowers poorly; we therefore calibrate (Section~\ref{sec:method-cal}) before thresholding. We also choose a threshold empirically on V2 (Section~\ref{sec:method-thr}) and compare the two. The expected cost per applicant on a set of $n$ borrowers is
+For $k=5,10,20$ this gives $t^*=0.167,\,0.091,\,0.048$. The plug-in rule is guaranteed to be Bayes-optimal when $\hat\eta(\mathbf{x})=\eta(\mathbf{x})$ for every borrower. Exact equality is not necessary, since only the side of $t^*$ on which $\hat\eta(\mathbf{x})$ falls matters; nor is aggregate calibration sufficient, since a model can be calibrated on average and still separate borrowers poorly. We calibrate (Section~\ref{sec:method-cal}) before thresholding so that $\hat\eta$ is at least correct on average at every level of predicted risk. We also choose a threshold empirically on V2 (Section~\ref{sec:method-thr}) and compare the two. The expected cost per applicant on a set of $n$ borrowers is
 \begin{equation}\label{eq:cost}
 \widehat{\mathcal{C}}(t) = \frac{1}{n}\Big[\#\{\hat\eta_i\ge t,\ y_i=0\} + k\,\#\{\hat\eta_i< t,\ y_i=1\}\Big].
 \end{equation}
