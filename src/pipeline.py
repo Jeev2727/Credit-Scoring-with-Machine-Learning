@@ -91,7 +91,7 @@ def stage_data(source="real", budget_name="full"):
     aud["raw_pearson_late_30_90"] = float(raw["late_30_59"].corr(raw["late_90"]))
     nonsent = ~raw[C.LATE_COLS].isin(C.SENTINEL_CODES).any(axis=1)
     aud["clean_pearson_late_30_90"] = float(raw.loc[nonsent, "late_30_59"].corr(raw.loc[nonsent, "late_90"]))
-    # Everything that uses the labels and informs a modelling decision sees the training split only.
+    # label-based facts: training split only
     train = df.iloc[splits.train]
     aud["train"] = D.label_audit(train)
     aud["duplicates_split"] = D.duplicate_overlap(df, splits)
@@ -336,12 +336,10 @@ def stage_evaluate():
 
 
 def duplicate_sensitivity(X, y, s, P_) -> pd.DataFrame:
-    """Do exact duplicates shared between the splits inflate the test results?
+    """Effect of exact duplicates shared between the splits on the test results.
 
-    (a) the fitted models on the test split without the rows that have an exact copy in
-        train/V1/V2 (calibrators and V2 thresholds unchanged);
-    (b) each tuned pipeline refit on a training split with exact duplicates removed and
-        with every row that has a copy in the test split removed, scored on (a)'s test rows.
+    (a) fitted models scored on the test rows that have no copy in train/V1/V2;
+    (b) each tuned pipeline refit without duplicates or test copies, scored on the same rows.
     """
     from sklearn.base import clone
     df = X.assign(**{C.TARGET: y})

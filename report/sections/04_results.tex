@@ -1,6 +1,6 @@
 \section{Results}\label{sec:results}
 
-The first three subsections use only the training split, through cross-validation. Sections~\ref{sec:res-disc}--\ref{sec:res-cost} report the untouched test split.
+Sections~\ref{sec:res-cleaning}--\ref{sec:res-tuning} use only the training split, through cross-validation. Sections~\ref{sec:res-disc}--\ref{sec:res-cost} report the untouched test split.
 
 \subsection{Cleaning Choices}\label{sec:res-cleaning}
 Table~\ref{tab:cleaning} compares the cleaning choices, fixing each model's other settings at their tuned values. \res{sent:cleaning} The tree pipelines use both the sentinel handler and the indicators. This also explains much of the raw-feature baseline's weakness, since a linear model on the raw counts treats ``98 late payments'' as a very large number.

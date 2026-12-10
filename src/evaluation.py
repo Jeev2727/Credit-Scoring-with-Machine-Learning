@@ -28,11 +28,7 @@ def metrics(y, p) -> dict:
 
 
 def bayes_threshold(k: float) -> float:
-    """Decline iff p >= 1 / (1 + k).
-
-    Declining is strictly cheaper when k * p > (1 - p) * 1; at p = 1 / (1 + k) both actions
-    have the same risk, and ties are declined, as in every rule below (p >= t).
-    """
+    """Decline iff p >= 1 / (1 + k); at equality both actions cost the same and we decline."""
     return 1.0 / (1.0 + k)
 
 

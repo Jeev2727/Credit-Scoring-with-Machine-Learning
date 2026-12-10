@@ -37,11 +37,9 @@ def load_raw(source: str = "real") -> pd.DataFrame:
 
 
 def audit(df: pd.DataFrame) -> dict:
-    """Facts about data quality (Section II-C), computed on the whole file as documentation.
+    """Data-quality facts for the whole file (Section II-C).
 
-    The default rates in here use labels from every split, so no modelling decision is
-    based on them: the label-dependent analysis that informed decisions is ``label_audit``
-    and ``risk_profile_check``, run on the training split only.
+    Modelling decisions use ``label_audit`` and ``risk_profile_check`` on the training split.
     """
     y = df[C.TARGET]
     out: dict = {"n_rows": int(len(df)), "n_pos": int(y.sum()), "prevalence": float(y.mean())}
@@ -75,11 +73,7 @@ def audit(df: pd.DataFrame) -> dict:
 
 
 def label_audit(df: pd.DataFrame) -> dict:
-    """Label-dependent data-quality facts, meant to be computed on the training split only.
-
-    These are the default rates that motivated keeping the 96/98 rows and testing
-    missing-value indicators (Section II-C).
-    """
+    """Default rates quoted in Section II-C (run on the training split only)."""
     y = df[C.TARGET]
     inc_na = df["income"].isna()
     sent = df[C.LATE_COLS].isin(C.SENTINEL_CODES).any(axis=1)
@@ -106,12 +100,11 @@ def risk_profile(df: pd.DataFrame, f: str) -> pd.Series:
 
 
 def risk_profile_check(df: pd.DataFrame, min_trend: float = 0.5) -> pd.DataFrame:
-    """Which features should be exempt from monotone WoE binning? (training split only)
+    """Features to exempt from monotone WoE binning (run on the training split only).
 
-    The binning algorithm takes the trend direction from the sign of Spearman(x, y).
-    Forcing that trend is inappropriate when (i) the risk profile has no consistent trend
-    (|Spearman(group index, default rate)| < ``min_trend``) or (ii) the profile's trend
-    has the opposite sign to Spearman(x, y), which happens for U-shaped profiles.
+    A feature is exempt if its risk profile has no clear trend
+    (|Spearman(group index, default rate)| < ``min_trend``) or trends against
+    Spearman(x, y), as a U-shaped profile does.
     """
     from scipy.stats import spearmanr
 

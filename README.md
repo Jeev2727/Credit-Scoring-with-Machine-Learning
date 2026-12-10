@@ -69,9 +69,9 @@ Set `SOURCE = "real"` (default) in the first cell.
 * Bootstrap confidence intervals and DeLong tests; age analysis (ablation, age bands, Regulation B age-point check).
 
 ## Changes after the final-report review
-* Every exploratory analysis that uses the labels (default rates, risk profiles, class-conditional plots) runs on
-  the training split only; whole-file counts are documentation. A training-split rule (`data.risk_profile_check`)
-  reproduces the three features exempted from monotone WoE binning.
+* Exploratory analysis that uses the labels (default rates, risk profiles, class-conditional plots) now runs on
+  the training split only. A training-split rule (`data.risk_profile_check`) gives the same three exemptions
+  from monotone WoE binning.
 * Exact duplicates: overlap across splits is counted (`data.duplicate_overlap`) and its effect measured by
   scoring the test split without copied rows and by refitting on de-duplicated training data
   (`pipeline.duplicate_sensitivity`, Appendix table).

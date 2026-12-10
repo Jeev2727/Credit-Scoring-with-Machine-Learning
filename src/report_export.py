@@ -592,7 +592,7 @@ def export_costs():
     put("bayes_emp_max", pct(rel.abs().max(), 1))
     nb = int((piv.bayes <= piv.empirical + 1e-12).sum())
     put("bayes_wins", f"{nb} of {len(piv)}")
-    # Table 11 shows 4 decimals, so near-ties can look like ties there: say so explicitly.
+    # the cost table rounds to 4 decimals, so mention near-ties
     diff = piv.bayes - piv.empirical
     ties = int((diff.abs() <= 1e-12).sum())
     near = diff[(diff > 1e-12) & (piv.bayes.round(4) <= piv.empirical.round(4))]
@@ -727,9 +727,7 @@ def export_regb():
         ((f"Every age of 62 or above receives at least as many age points as the most favoured age below 62"
           + (" (the bin that contains 62 also contains the ages just below it, so they score the same)"
              if abs(old - young) < 0.5 else f" (by {old - young:.0f} points)")
-          + ", so the fitted scorecard satisfies the specific age-point condition of Regulation~B that we "
-          "examine. This does not by itself establish regulatory compliance or fairness "
-          "(Section~\\ref{sec:discussion}).")
+          + ", so the fitted scorecard meets the age-point condition of Regulation~B.")
          if ok else
          f"Some ages of 62 or above receive fewer age points ({old - young:+.0f}) than the most favoured age "
          f"below 62, so as fitted the scorecard would \\emph{{not}} meet the Regulation~B condition; capping the "
@@ -759,8 +757,8 @@ def export_failure():
     put("fn_pd", pct(fn.mean_pd))
     if fn.any_late < tp.any_late and fn.median_util < tp.median_util:
         put("sent:failure", "On the variables in the data, the missed defaulters therefore look much like good "
-            "borrowers: the ten features carry only weak signals of their default, which suggests that many of "
-            "these errors reflect the limits of the available data rather than of this particular model.")
+            "borrowers. The ten features carry little signal of their default, so many of these errors are "
+            "probably due to the limits of the data and not specific to this model.")
     else:
         put("sent:failure", "The missed defaulters do not differ much from the caught ones, which suggests that "
             "better features would help more than a different learner.")
@@ -817,8 +815,7 @@ def export_extra():
         (f"The calibrated PDs track these rates closely (largest band-level gap {100 * max(gap, gap_sc):.1f} "
          "percentage points), so neither model systematically over- or under-predicts risk for any age group, and "
          "the differences in decline rates across ages are consistent with the differences in observed default "
-         "rates. Calibration alone, however, cannot show that repayment risk is the only reason for these "
-         "differences, or that they are fair."
+         "rates."
          if max(gap, gap_sc) < 0.015 else
          f"The calibrated PDs deviate from these rates by up to {100 * max(gap, gap_sc):.1f} percentage points "
          "in some band, so part of the difference in decline rates across ages is a calibration error rather than a "
@@ -956,9 +953,9 @@ def export_extra():
            "adds little beyond the other features. ")
         + f"Observed default rates fall from {100 * b.default_rate.iloc[0]:.1f}\\% in the youngest band to "
         f"{100 * b.default_rate.iloc[-1]:.1f}\\% in the oldest, and the calibrated PDs and decline rates follow "
-        "them (Section~\\ref{sec:res-age}). Calibration within each band rules out one specific problem, "
-        "systematic over- or under-prediction of risk for an age group; it does not establish fairness under "
-        "other criteria, such as equal error rates across groups.")
+        "them (Section~\\ref{sec:res-age}). Good calibration within each band only rules out systematic over- "
+        "or under-prediction for an age group; it says nothing about other fairness criteria, such as equal "
+        "error rates across groups.")
     put("sent:abstract_explain",
         f"Permutation importance shows that the ensembles {'rank risk drivers much like' if tau >= 0.6 else 'only partly share the risk drivers of'} "
         f"the scorecard (Kendall $\\tau={tau:.2f}$).")
