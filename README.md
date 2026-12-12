@@ -68,12 +68,4 @@ Set `SOURCE = "real"` (default) in the first cell.
   ablation for all four models.
 * Bootstrap confidence intervals and DeLong tests; age analysis (ablation, age bands, Regulation B age-point check).
 
-## Changes after the final-report review
-* Exploratory analysis that uses the labels (default rates, risk profiles, class-conditional plots) now runs on
-  the training split only. A training-split rule (`data.risk_profile_check`) gives the same three exemptions
-  from monotone WoE binning.
-* Exact duplicates: overlap across splits is counted (`data.duplicate_overlap`) and its effect measured by
-  scoring the test split without copied rows and by refitting on de-duplicated training data
-  (`pipeline.duplicate_sensitivity`, Appendix table).
-* Random forest added to the class-weighting ablation; software versions and the seed are recorded in
-  `results/meta.json` and printed in the report's appendix.
+
